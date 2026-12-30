@@ -84,6 +84,7 @@ ol li button{background:none;box-shadow:none;border-color:transparent}
 
 /* 선택 막대, 대화 상자, 알림 */
 #bar{position:fixed;inset:auto 0 0;z-index:9;background:var(--p);border-top:1px solid var(--a);box-shadow:0 -12px 30px #000a;padding:10px 0}#bar span{flex:1 1 200px}
+#pv{list-style:none;margin:0;padding:0;max-height:46dvh;overflow:auto}#pv li{padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--dim) 30%,transparent)}#pv small{display:block}
 dialog{color:var(--ink);width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px;overflow:auto}dialog::backdrop{background:#000c}
 #to{position:fixed;inset:auto auto 84px 50%;transform:translateX(-50%);margin:0;border:1px solid var(--a);border-radius:3px;background:var(--p);color:var(--ink);padding:10px 18px;width:max-content;max-width:calc(100vw - 24px)}
 body:has(#bar:not([hidden])) #to{bottom:170px}
@@ -122,7 +123,7 @@ body:has(#bar:not([hidden])) #to{bottom:170px}
 <section id="R"><h2>편성 결과</h2><p class="dim" id="rs" style="margin-top:6px"></p><div id="rl"></div></section></main>
 <div id="bar" hidden><div class="w row"><span id="bt"></span><button id="bp">자리 고정</button><button id="bn">이름 복사</button><button id="bx">취소</button></div></div>
 
-<dialog id="di"><h2 id="dt"></h2><p class="dim" id="dd" style="margin:8px 0 12px"></p><div id="ib" hidden><button id="ib1">이미지 고르기</button><input type="file" id="if" accept="image/*" multiple hidden></div><textarea id="tx" rows="9" aria-label="명단 글"></textarea><p id="de" class="wn" role="alert" style="min-height:1.5em;margin-top:6px"></p><div class="row" style="justify-content:space-between"><button id="dx">닫기</button><button class="go" id="do">명단에 추가</button></div></dialog>
+<dialog id="di"><h2 id="dt"></h2><p class="dim" id="dd" style="margin:8px 0 12px"></p><div id="ib" hidden><button id="ib1">이미지 고르기</button><input type="file" id="if" accept="image/*" multiple hidden></div><textarea id="tx" rows="9" aria-label="명단 글"></textarea><ul id="pv" hidden></ul><p id="de" class="wn" role="alert" style="min-height:1.5em;margin-top:6px"></p><div class="row" style="justify-content:space-between"><button id="dx">닫기</button><button id="back" hidden>다시 고치기</button><button class="go" id="do">명단에 추가</button></div></dialog>
 <div id="to" popover="manual" role="status"></div>
 
 
@@ -138,8 +139,12 @@ const J={수호성:['#5b82ae','M12 2 20.5 5v6.5c0 5.200-3.600 8.600-8.500 10.500
 const JL=Object.keys(J),RG={T:['탱커 (수호성, 검성)',['수호성','검성']],S:['서폿 (호법성, 치유성)',['호법성','치유성']],D:['딜러 (나머지 직업)',['살성','궁성','마도성','정령성','권성']],R:['원거리 딜러 (궁성, 마도성, 정령성)',['궁성','마도성','정령성']]};
 const RN={T:'탱커',S:'서폿',D:'딜러',R:'원딜'},hit=(r,j)=>RG[r]?RG[r][1].includes(j):r===j;
 const PR={ga:'판끼리 평균 맞추기',gm:'판끼리 본캐 수 맞추기',du:'같은 직업 겹치지 않기',pm:'1·2파티 본캐 수 맞추기',pa:'1·2파티 평균 맞추기'};
-const blank=()=>({v:1,k:'s3',m:'cp',mn:0,f:2,alt:2,p:[],rq:[{r:'T',n:1},{r:'S',n:1}],pr:Object.keys(PR),pk:false,res:null,pin:[],sig:''});
-const fix=s=>{const b=blank();if(!s||typeof s!=='object')return b;s={...b,...s};if(!K[s.k])s.k='s3';if(![1,2].includes(s.f))s.f=2;s.alt=Math.min(6,Math.max(0,s.alt|0));if(s.m!=='cp')s.m='il';
+// 1000 미만이나 k가 붙은 값은 천 단위 전투력
+const cpin=t=>{const v=parseFloat(String(t).replace(/[^\d.kK]/g,''))||0;return Math.round(/k/i.test(t)||v<1000?v*1000:v)};
+const blank=()=>({v:2,k:'s3',m:'cp',mn:0,f:2,alt:2,p:[],rq:[{r:'T',n:1},{r:'S',n:1}],pr:Object.keys(PR),pk:false,res:null,pin:[],sig:''});
+const fix=s=>{const b=blank();if(!s||typeof s!=='object')return b;s={...b,...s};if(!K[s.k])s.k='s3';
+ // 예전에 저장한 명단은 전투력 값이 있으면 한 번만 전투력 기준으로 바꿈
+ if(s.v<2){s.v=2;if((s.p||[]).some(p=>(p.c||[]).some(c=>c.w))){s.m='cp';s.mn=K[s.k].cp||0}}if(![1,2].includes(s.f))s.f=2;s.alt=Math.min(6,Math.max(0,s.alt|0));if(s.m!=='cp')s.m='il';
  s.p=(Array.isArray(s.p)?s.p:[]).map(p=>({...p,c:(p.c||[]).map(c=>({...c}))}));s.rq=s.rq.map(r=>({...r}));s.pr=[...s.pr.filter(x=>PR[x]),...b.pr.filter(x=>!s.pr.includes(x))];s.res=s.res?[...s.res]:null;s.pin=[...s.pin];return s};
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let S=blank(),db=null,ready=false,ro=false,dirty=false,tm=0,saving=false,sel=null,his=[],me=ls.get('rot.me'),tt=0,note='';
@@ -215,29 +220,95 @@ function head(){const c=chars(),G=S.res?S.res.length/(S.f*5):0;$('sum').textCont
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===document.body.dataset.v))}
 function set(){const k=K[S.k];document.body.dataset.d=k.d;$('k').value=S.k;$('ki').textContent=k.t||[k.il&&`입장 아이템 레벨 ${nf(k.il)}`,k.cp&&`${S.k==='r2'?'입장':'참고'} 전투력 ${cf(k.cp)}`].filter(Boolean).join(', ');
  $('mt').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.m));$('fc').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===S.f));
- if(document.activeElement!==$('mn'))$('mn').value=S.mn||'';$('an').textContent=S.alt+'개';$('pk').checked=S.pk;
+ if(document.activeElement!==$('mn'))$('mn').value=S.mn?(S.m==='cp'?cf(S.mn):S.mn):'';$('an').textContent=S.alt+'개';$('pk').checked=S.pk;
  $('rq').innerHTML=S.rq.map((r,i)=>`<div class="rq"><select id="rr${i}" data-r="${i}" aria-label="필요한 직업">${[...Object.entries(RG).map(([k,v])=>[k,v[0]]),...JL.map(j=>[j,j])].map(([k,v])=>`<option value="${k}"${k===r.r?' selected':''}>${v}</option>`).join('')}</select><select id="rn${i}" data-rn="${i}" aria-label="최소 인원">${[1,2,3,4,5].map(n=>`<option value="${n}"${n===r.n?' selected':''}>${n}명</option>`).join('')}</select><button data-rx="${i}" aria-label="조건 지우기">✕</button></div>`).join('');
  $('pr').innerHTML=S.pr.map((k,i)=>`<li>${i+1}. ${PR[k]}<button data-up="${i}" aria-label="위로"${i?'':' disabled'}>▲</button><button data-dn="${i}" aria-label="아래로"${i<4?'':' disabled'}>▼</button></li>`).join('')}
 function ros(){const f=S.m==='il'?'i':'w';$('pl').innerHTML=S.p.map(p=>{const q=esc(p.id);return`<div class="per${p.off?' off':''}" data-p="${q}"><div class="hd"><input id="n${q}" data-f="n" value="${esc(p.n)}" maxlength="24" placeholder="닉네임[서버]" aria-label="닉네임"><input id="s${q}" data-f="s" value="${esc(p.s)}" maxlength="12" placeholder="서버" aria-label="서버"><button data-me aria-pressed="${p.id===me}" title="내 자리를 결과에서 강조">나</button><button data-del aria-label="참가자 지우기">✕</button></div>
-${Array.from({length:1+S.alt},(_,i)=>{const c=p.c[i]||{};return`<div class="chr${i?'':' m'}" data-c="${i}"><b>${i?'부캐'+i:'본캐'}</b>${i?`<input class="cn" id="a${q}${i}" data-f="n" value="${esc(c.n||'')}" maxlength="24" placeholder="부캐 닉네임" aria-label="부캐${i} 닉네임">`:''}<select id="j${q}${i}" data-f="j" aria-label="직업"><option value="">직업</option>${JL.map(j=>`<option${j===c.j?' selected':''}>${j}</option>`).join('')}</select><input id="v${q}${i}" data-f="${f}" inputmode="numeric" maxlength="9" value="${esc(c[f]||'')}" placeholder="${f==='i'?'아이템 레벨':'전투력'}" aria-label="${f==='i'?'아이템 레벨':'전투력'}"><label title="이번 편성에서 빼기"><input type="checkbox" id="x${q}${i}" data-f="x"${c.x?' checked':''}>제외</label></div>`}).join('')}
+${Array.from({length:1+S.alt},(_,i)=>{const c=p.c[i]||{};return`<div class="chr${i?'':' m'}" data-c="${i}"><b>${i?'부캐'+i:'본캐'}</b>${i?`<input class="cn" id="a${q}${i}" data-f="n" value="${esc(c.n||'')}" maxlength="24" placeholder="부캐 닉네임" aria-label="부캐${i} 닉네임">`:''}<select id="j${q}${i}" data-f="j" aria-label="직업"><option value="">직업</option>${JL.map(j=>`<option${j===c.j?' selected':''}>${j}</option>`).join('')}</select><input id="v${q}${i}" data-f="${f}" inputmode="${f==='w'?'decimal':'numeric'}" maxlength="9" value="${esc(c[f]?(f==='w'?cf(c[f]):c[f]):'')}" placeholder="${f==='i'?'아이템 레벨':'전투력'}" aria-label="${f==='i'?'아이템 레벨':'전투력'}"><label title="이번 편성에서 빼기"><input type="checkbox" id="x${q}${i}" data-f="x"${c.x?' checked':''}>제외</label></div>`}).join('')}
 <label class="row" style="margin-top:6px"><input type="checkbox" id="o${q}" data-f="off"${p.off?' checked':''}>이번 주 쉬기</label></div>`}).join('')||'<div class="box dim">닉네임과 직업, 수치를 넣을 참가자를 추가하세요.</div>'}
 function all(){const id=document.activeElement?.id;set();ros();res();head();if(ro)$('L').querySelectorAll('input,select,button:not(#pc):not([data-me])').forEach(e=>e.disabled=true);if(id&&document.activeElement?.id!==id)$(id)?.focus({preventScroll:true})}
 function view(v){document.body.dataset.v=v;head()}
-function dlg(t,d,x){$('dt').textContent=t;$('dd').textContent=d;$('tx').value=x;$('de').textContent='';$('do').hidden=!d;$('do').disabled=false;$('ib').hidden=true;$('di').showModal();if(!d)$('tx').select()}
+function dlg(t,d,x){$('dt').textContent=t;$('dd').textContent=d;$('tx').value=x;$('de').textContent='';$('do').hidden=!d;$('do').disabled=false;$('ib').hidden=true;review(null);$('di').showModal();if(!d)$('tx').select()}
 
 // 명단 글: 한 줄에 한 명, 캐릭터는 / 로 구분
-const AL=[...JL.map(j=>[j,j]),...JL.map(j=>[j.slice(0,-1),j])];
-const JN=AL.map(a=>a[0]).sort((a,b)=>b.length-a.length).join('|'),isJob=x=>AL.some(([z])=>z===x);
-// 채팅에서 긁어 온 시각, 보낸 사람, 번호 머리를 걷어 냄
-function clean(l){const t=/^(?:\[[^\]]*\]\s*)?\[(?:오전|오후)?\s*\d{1,2}:\d{2}\]\s*/.exec(l);
- if(t){l=l.slice(t[0].length);const m=/^[^\s:/\[\]]+\s*:\s*(.+)$/.exec(l);if(m){const w=m[1].split(/\s+/)[0];if(!isJob(w)&&!/^[본부]캐/.test(w))l=m[1]}}
- return l.replace(/^\s*\[\s*(?:전체|지역|파티|공격대|공대|연합|레기온|귓속말|거래|성역)\s*\]\s*/,'').replace(/^\s*\[[^\]]{1,4}\]\s*(?=[^\s:\[\]]+\s*:)/,'').replace(/^(?:\d{1,2}[.)]|[-•*·])\s+/,'').replace(/[()（）]/g,' ').replace(/(\d),(?=\d{3})/g,'$1').replace(/본캐\s*:?/g,' ').replace(/부캐\s*\d*\s*:?/g,' / ').replace(new RegExp(`(?<![가-힣a-z])(${JN})(?=\\d)`,'gi'),'$1 ')}
-// 직업이 다시 나오면 새 캐릭터. 수치가 겹치거나 직업 없는 수치가 남으면 그 줄은 넣지 않음
-function line(l){let n='',s='',off=false,bad=false,o;const c=[],next=()=>c.push(o={j:'',i:'',w:''});
- clean(l).replace(/\[([^\]]+)\]/,(_,x)=>(s=x.trim(),' ')).split('/').forEach(g=>{next();for(const x of g.split(/[\s,:|]+/).filter(Boolean)){const a=AL.find(([z])=>z===x),m=/^(\d+(?:\.\d+)?)(k|만)?$/i.exec(x);
-  if(!n){if(m||JL.includes(x))bad=true;else n=x}else if(a){if(o.j)next();o.j=a[1]}else if(m){const v=Math.round(m[1]*({k:1e3,K:1e3,만:1e4}[m[2]]||1)),f=v<20000?'i':'w';if(o[f])bad=true;o[f]=v}else if(x==='제외')o.x=true;else if(x==='쉬기')off=true;else if(c.length>1&&!o.j&&/[가-힣a-z0-9]/i.test(x))o.n=x}});
- if(c.some(o=>!o.j&&(o.i||o.w)))bad=true;const cs=c.filter(o=>o.j);return!bad&&n&&cs.length&&cs.length<8?newP({n:n.slice(0,24),s:s.slice(0,12),off,c:cs}):l}
-function parse(t){const P=t.split('\n').map(l=>l.trim()).filter(Boolean).map(line);return{P:P.filter(x=>typeof x!=='string'),bad:P.filter(x=>typeof x==='string')}}
+// 자유롭게 쓴 글 해석: 직업 별칭과 오타, 여러 수치 표기, 서버, 부캐, 군말을 알아봄
+const SV='시엘 네자칸 바이젤 카이시넬 유스티엘 아리엘 프레기온 메스람타에다 히타니에 나니아 타하바타 루터스 페르노스 다미누 카사카 바카르마 챈가룽 코치룽 이슈타르 티아마트 포에타 이스라펠 지켈 트리니엘 루미엘 마르쿠탄 아스펠 에레슈키갈 브리트라 네몬 하달 루드라 울고른 무닌 오다르 젠카카 크로메데 콰이링 바바룽 파프니르 인드나흐 이스할겐'.split(' ');
+// 확실한 이름(그대로), 추정 이름(확인 화면에 표시)
+const SURE={수호성:'수호성 수호',검성:'검성 검',치유성:'치유성 치유',호법성:'호법성 호법',살성:'살성 살',궁성:'궁성 궁',마도성:'마도성 마도',정령성:'정령성 정령',권성:'권성 권'};
+const GUESS={수호성:'수호기사 방패 성기사',검성:'검투사 검사',치유성:'힐 힐러 치 클레릭 사제',호법성:'챈터 호법사',살성:'암살 암살성 어쌔 어쌔신 살수',궁성:'궁수 활 레인저',마도성:'법사 마법사 마도사 소서러',정령성:'정령사 소환 소환사 소환성',권성:'격투 격투가 권사 주먹'};
+const words=m=>Object.entries(m).flatMap(([j,a])=>a.split(' ').map(w=>[w,j]));
+const EXACT=new Map(words(SURE)),LOOSE=new Map(words(GUESS));
+const jamo=w=>w.normalize('NFD');
+const near=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;let x=a.length-1,y=b.length-1;while(x>=i&&y>=i&&a[x]===b[y]){x--;y--}return Math.max(x-i+1,y-i+1)<=1};
+const END=/(?:이에요|이예요|예요|에요|입니다|임다|이요|이고|이랑|하고|이구|이며|으로|은|는|이|요|임|랑|만|도)$/;
+const FILL=/^(?:저|저는|저요|저도|나|나는|난|제|제가|내|안녕|안녕하세요|안뇽|하이|ㅎㅇ|참가|참여|참석|신청|갑니다|갈게요|갈께요|가요|감|가능|가능해요|가능합니다|부탁|부탁해요|부탁드려요|부탁드립니다|손|이번|이번주|다음주|오늘|내일|그리고|또|같이|추가|캐릭|캐릭터|직업|클래스|서버|닉|닉네임|아이디|전투력|투력|전력|템|템렙|템레벨|아렙|아이템|아이템레벨|레벨|정도|쯤|약|등록|해주세요|해줘|합니다|해요|이요|요|입니다|임|은|는|이|가|[ㅋㅎㅠㅜㅇㄱㄷ]+)$/;
+const lookup=(t,named)=>{for(const w of [t,t.replace(END,'')]){if(EXACT.has(w))return[EXACT.get(w),false];if(named&&LOOSE.has(w))return[LOOSE.get(w),true]}
+ if(named&&/^[가-힣]{2,4}$/.test(t)){const k=jamo(t);for(const[w,j]of EXACT)if(w.length>1&&near(k,jamo(w)))return[j,true]}return null};
+const NUM=/^(\d+(?:\.\d+)?)(k|만)?(?:점|이요|이고|이구|이랑|이에요|임다|고|요|임|입니다|정도|쯤)?$/i;
+// 20000 이상은 전투력, 1000~19999는 아이템 레벨, 100~999는 천 단위를 뺀 전투력
+function number(t){const m=NUM.exec(t);if(!m)return null;let v=+m[1],u=(m[2]||'').toLowerCase();if(u==='k')v*=1e3;else if(u==='만')v*=1e4;
+ if(!u&&v>=100&&v<1000)return{f:'w',v:Math.round(v*1e3),guess:true};if(v<1000)return{f:null};v=Math.round(v);return{f:v<20000?'i':'w',v}}
+// 채팅에서 긁어 온 시각, 채널, 보낸 사람, 번호 머리를 걷어 냄
+function clean(l){l=l.normalize('NFC').replace(/[\uFF01-\uFF5E]/g,c=>String.fromCharCode(c.charCodeAt()-65248));
+ const t=/^(?:\[[^\]]*\]\s*)?\[(?:오전|오후)?\s*\d{1,2}:\d{2}\]\s*/.exec(l);
+ if(t){l=l.slice(t[0].length);const m=/^[^\s:/\[\]]+\s*:\s*(.+)$/.exec(l);if(m){const w=m[1].split(/\s+/)[0];if(!lookup(w,true)&&!/^[본부]캐/.test(w))l=m[1]}}
+ return l.replace(/^\s*\[\s*(?:전체|지역|파티|공격대|공대|연합|레기온|귓속말|거래|성역)\s*\]\s*/,'').replace(/^\s*\[[^\]]{1,4}\]\s*(?=[^\s:\[\]]+\s*:)/,'').replace(/^\s*(?:\d{1,2}[.)](?!\d)|[-•*·▶▷■□●○])\s*/,'')
+  .replace(/(\d),(?=\d{3})/g,'$1').replace(/(\d+(?:\.\d+)?)\s*만\s*(\d)\s*천/g,(_,a,b)=>String(+a*1e4+ +b*1e3)).replace(/(\d)\s+(k|K|만)(?![가-힣a-z])/g,'$1$2')
+  .replace(/본\s*캐(?:릭터?)?\s*\d?\s*(?:은|는|이|가)?/g,' ').replace(/부\s*캐(?:릭터?)?\s*\d*\s*(?:은|는|이|가)?/g,' / ')
+  .replace(/([가-힣]+)(?=\d{3}|\d\d?(?:\.\d+)?[kK만])/g,(m,w)=>lookup(w,true)||/^(?:전투력|투력|템렙|아렙|레벨)$/.test(w)?w+' ':m)
+  .replace(/(수호성?|검성|치유성?|호법성?|살성|궁성|마도성?|정령성?|권성|힐러?)\s*\/\s*(?=\d)/g,'$1 ').replace(/(\d(?:\.\d+)?(?:k|K|만)?)(?=(?:수호|검성|치유|호법|살성|궁성|마도|정령|권성))/g,'$1 ')}
+// 채팅 복사 "닉네임(서버) : 내용": 말한 사람이 본캐, 내용에 나온 다른 캐릭터명이 부캐
+const CHAT=/^\s*(?:\d{4}[.년-][^,]*\d{1,2}:\d{2},\s*)?(?:\[(?:[^\]]*\d{1,2}:\d{2}|전체|지역|파티|공격대|공대|연합|레기온|귓속말|거래|성역)\]\s*)*([^\s:：()\[\]\/]{1,16})\s*[(\[]([^)\]]{1,10})[)\]]\s*[:：]\s*(.*)$/;
+const KAKAO=/^\s*\[([^\s\[\]()]{1,16})\s*\(([^)]{1,10})\)\]\s*\[[^\]]*\d{1,2}:\d{2}\]\s*(.*)$/;
+function chat(l,n,srv,body){const notes=[],found=[];let off=false,bad='';
+ const v=srv.trim().replace(/\s*서버$/,''),s=SV.includes(v)?v:v.length>1&&SV.find(x=>x.startsWith(v))||v;
+ if(!SV.includes(s))notes.push(`'${s}'은 서버 목록에 없어요`);else if(s!==v)notes.push(`'${v}' → ${s} 서버`);
+ for(const g of clean(body).replace(/[()\[\]<>{}【】「」]/g,' ').split(/[\/|+&;,]|\s그리고\s/)){
+  const ts=g.split(/[\s:=@~\-_·!?"'`^*#→>]+/).map(t=>t.replace(/^\.+|\.+$/g,'')).filter(t=>t&&t!==n);
+  let o={n:'',j:'',i:'',w:''},pend='',after=0,words=0;const full=()=>o.j||o.i||o.w,push=()=>{if(full())found.push(o);o={n:'',j:'',i:'',w:''}};
+  for(const raw of ts){if(raw==='제외'){o.x=true;continue}if(/^(?:쉬기|휴식|불참)$/.test(raw)){off=true;continue}
+   const num=number(raw),job=num?null:lookup(raw,true);
+   if(job){if(o.j)push();o.n=pend||o.n;pend='';o.j=job[0];if(job[1])notes.push(`'${raw}' → ${job[0]}`)}
+   else if(num){if(!num.f)continue;if(o[num.f]){if(!pend){bad='수치가 겹쳐요';continue}push()}o.n=o.n||pend;pend='';o[num.f]=num.v;if(num.guess)notes.push(`'${raw}' → 전투력 ${num.v/1000}k`)}
+   else{if(FILL.test(raw)||!/[가-힣A-Za-z]/.test(raw)||/^\d/.test(raw))continue;pend=raw.replace(/(?:입니다|이에요|예요|이요|임다)$/,'');words++;after=full()?after+1:0}}
+  // 문장 끝말은 캐릭터명으로 보지 않음. 직업 없는 이름은 그 칸에 낱말이 하나뿐일 때만 인정
+  const name=pend&&!/[요까죠다자네에]$|^몇/.test(pend)?pend:'';
+  if(full()){if(!o.n&&after===1)o.n=name;found.push(o)}else if(name&&words===1)found.push({...o,n:name})}
+ const k=found.findIndex(o=>!o.n),main=k<0?{n:'',j:'',i:'',w:''}:found.splice(k,1)[0];
+ if(!found.length&&!(main.j||main.i||main.w))bad='캐릭터 정보가 없어요';if(found.length>6)bad='캐릭터가 너무 많아요';
+ return bad?{line:l,why:bad}:{n,s:s.slice(0,12),off,c:[main,...found],notes,sub:false}}
+function line(l,prev){const m=KAKAO.exec(l)||CHAT.exec(l);if(m)return chat(l,m[1],m[2],m[3]);
+ const c=[],notes=[];let n='',s='',off=false,bad='',o,pend='',segs;
+ const next=()=>{c.push(o={j:'',i:'',w:''})};
+ let body=clean(l);const sub=/^\s*\//.test(body)&&prev;
+ body=body.replace(/[\[(<{【「]([^\])>}】」]*)[\])>}】」]/g,(_,x)=>{x=x.trim();const v=x.replace(/\s*서버$/,'');if(SV.includes(v)){s||=v;return' '}return` ${x} `});
+ segs=body.split(/[\/|+&;,]|\s그리고\s/).map(g=>g.split(/[\s:=@~\-_·.!?"'`^*#→>]+(?!\d)|[\s:=@~\-_·!?"'`^*#→>]+/).map(t=>t.replace(/^\.+|\.+$/g,'')).filter(Boolean)).filter(g=>g.length);
+ // 서버 이름과 같은 낱말은 다른 낱말이 있을 때만 서버로 봄
+ const all=segs.flat(),others=all.filter(t=>!SV.includes(t.replace(/서버.*$/,''))&&!FILL.test(t)&&!number(t)&&!lookup(t,false));
+ if(sub){n=prev.n;s=prev.s}
+ for(const g of segs){next();pend='';
+  for(const raw of g){const sv=raw.replace(/(?:서버)?(?:이요|요|임)?$/,'');
+   if(raw==='제외'){o.x=true;continue}if(/^(?:쉬기|쉼|휴식|불참)$/.test(raw)){off=true;continue}
+   if(!s&&SV.includes(sv)&&(others.length||n)){s=sv;continue}
+   if(!s&&n&&c.length===1&&!o.j&&sv.length===2&&!lookup(sv,true)){const v=SV.find(x=>x.startsWith(sv));if(v){s=v;notes.push(`'${raw}' → ${v} 서버`);continue}}
+   const num=number(raw),nameLike=!n&&!others.length&&raw===all[0]&&!JL.includes(raw)&&all.slice(1).some(t=>lookup(t,false)),job=num||nameLike?null:lookup(raw,!!n||others.length>0&&raw!==others[0]);
+   const full=o.j&&(o.i||o.w);
+   if(job){if(o.j){next();o.n=pend}else if(pend&&n)o.n=pend;pend='';o.j=job[0];if(job[1])notes.push(`'${raw}' → ${job[0]}`)}
+   else if(num){if(!num.f)continue;if(o[num.f]){if(!pend){bad='수치가 겹쳐요';continue}next();o.n=pend;pend=''}else if(pend&&full){next();o.n=pend;pend=''}o[num.f]=num.v;if(num.guess)notes.push(`'${raw}' → 전투력 ${num.v/1000}k`)}
+   else{if(FILL.test(raw)||!/[가-힣A-Za-z0-9]/.test(raw)||/^\d/.test(raw))continue;const w=raw.replace(/(?:입니다|이에요|예요|이요|임다)$/,'');
+    if(!n)n=w;else if(w===n)continue;else if((sub||c.length>1)&&!o.j&&!o.n)o.n=w;else if(o.j)pend=w;else if(sub||c.length>1)o.n=w}
+  }
+  if(pend&&!o.n&&c.length>1&&o.j)o.n=pend;
+ }
+ // 직업 없이 수치만 남은 조각은 바로 앞 캐릭터에 합침
+ for(let i=c.length-1;i>0;i--){const a=c[i],b=c[i-1];if(!a.j&&(a.i||a.w)&&b.j&&!(a.i&&b.i)&&!(a.w&&b.w)){b.i||=a.i;b.w||=a.w;a.i=a.w=''}}
+ if(c.some(o=>!o.j&&(o.i||o.w)))bad='직업을 알 수 없어요';const cs=c.filter(o=>o.j);
+ if(!bad)bad=!n?'닉네임이 없어요':!cs.length?'직업이 없어요':cs.length>7?'캐릭터가 너무 많아요':'';
+ return bad?{line:l,why:bad}:{n:n.slice(0,24),s:s.slice(0,12),off,c:cs,notes,sub}}
+function parse(t){const P=[],bad=[];let prev=null;
+ for(const l of t.split('\n').map(l=>l.trim()).filter(Boolean)){const r=line(l,prev);
+  if(r.why){bad.push(r);prev=null}else if(r.sub){prev.c.push(...r.c);prev.notes.push(...r.notes)}else{P.push(r);prev=r}}
+ return{P,bad}}
 const EX=`하늘빛[시엘] 수호성 6580 658000 / 치유성 6370 637000 / 궁성 6210 621000
 달그림자[시엘] 치유성 6540 654000 / 살성 6310 631000 / 호법성 6180 618000
 밤칼[이스라펠] 살성 6670 667000 / 검성 6400 640000 / 마도성 6240 624000
@@ -249,9 +320,11 @@ const EX=`하늘빛[시엘] 수호성 6580 658000 / 치유성 6370 637000 / 궁�
 새벽종[시엘] 호법성 6510 651000 / 정령성 6350 635000`;
 // 같은 닉네임은 새로 넣지 않고 직업별로 수치를 갱신 (적지 않은 캐릭터는 그대로 둠)
 function merge(q){const p=S.p.find(p=>p.n===q.n&&(!q.s||!p.s||p.s===q.s));if(!p){S.p.push(q);return 0}
- const used=new Set;for(const c of q.c){const o=p.c.find(o=>c.n&&o.n===c.n&&!used.has(o))||p.c.find(o=>o.j===c.j&&!used.has(o)&&!(c.n&&o.n&&c.n!==o.n))||p.c.find(o=>!o.j&&!used.has(o));if(o){Object.assign(o,{n:c.n||o.n,j:c.j,i:c.i||o.i,w:c.w||o.w,x:c.x});used.add(o)}else{p.c.push(c);used.add(c)}}
+ const used=new Set;q.c.forEach((c,k)=>{const m=p.c[0],free=o=>!used.has(o)&&!(c.n&&o===m);
+  const o=(!k&&!c.n&&m&&(!c.j||!m.j||c.j===m.j)?m:null)||p.c.find(o=>c.n&&o.n===c.n&&free(o))||(c.j&&p.c.find(o=>o.j===c.j&&free(o)&&!(c.n&&o.n&&c.n!==o.n)))||p.c.find(o=>!o.j&&!o.n&&free(o)&&o!==m);
+  if(o){Object.assign(o,{n:c.n||o.n,j:c.j||o.j,i:c.i||o.i,w:c.w||o.w,x:c.x});used.add(o)}else{p.c.push(c);used.add(c)}});
  p.s=q.s||p.s;p.off=q.off;return 1}
-function add(t){const r=parse(t);r.up=0;if(r.P.length)act(()=>{for(const q of r.P)r.up+=merge(q);S.alt=Math.min(6,Math.max(S.alt,...S.p.map(p=>p.c.filter(c=>c.j).length-1)))});return r}
+function add(t){const r=parse(t);r.P=r.P.map(({n,s,off,c})=>newP({n,s,off,c}));r.up=0;if(r.P.length)act(()=>{for(const q of r.P)r.up+=merge(q);S.alt=Math.min(6,Math.max(S.alt,...S.p.map(p=>p.c.filter((c,i)=>!i||c.j||c.n).length-1)))});return r}
 const ex=()=>{add(EX);gen();toast('예시 명단을 넣었습니다. 되돌리기로 지울 수 있습니다.')},addP=()=>{act(()=>S.p.push(newP()));view('ros');const e=$('n'+S.p.at(-1).id);e?.scrollIntoView({block:'center'});e?.focus({preventScroll:true})};
 
 $('k').innerHTML=Object.entries(K).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
@@ -259,7 +332,7 @@ const useK=()=>{const k=K[S.k];S.mn=k[S.m]||0};
 $('k').onchange=e=>act(()=>{S.k=e.target.value;useK();if(S.f!==2){S.f=2;S.res=null;S.pin=[]}});
 $('mt').onclick=e=>{const m=e.target.dataset.m;if(m)act(()=>{S.m=m;S.mn=K[S.k][m]||0})};
 $('fc').onclick=e=>{const f=+e.target.dataset.f;if(f&&f!==S.f)act(()=>{S.f=f;S.res=null;S.pin=[]})};
-$('mn').oninput=e=>{S.mn=num(e.target.value);save();res()};
+$('mn').oninput=e=>{S.mn=S.m==='cp'?cpin(e.target.value):num(e.target.value);save();res()};
 $('am').onclick=()=>S.alt&&act(()=>S.alt--);$('ap').onclick=()=>S.alt<6&&act(()=>S.alt++);
 $('pk').onchange=e=>act(()=>S.pk=e.target.checked);
 $('t1').onclick=()=>act(()=>S.rq=[{r:'T',n:1},{r:'S',n:1}]);$('t2').onclick=()=>act(()=>S.rq=[{r:'T',n:1},{r:'호법성',n:1},{r:'치유성',n:1},{r:'R',n:2}]);$('ra').onclick=()=>S.rq.length<9&&act(()=>S.rq.push({r:'D',n:1}));
@@ -276,8 +349,8 @@ async function pull(){const list=S.p.flatMap(p=>p.c.slice(0,1+S.alt).map((c,i)=>
  toast(`${got.length}개 캐릭터를 불러왔습니다.`+(miss.length?` 못 찾음: ${miss.join(', ')}`:''))}
 $('pf').hidden=!API;$('pf').onclick=pull;
 $('pa').onclick=addP;$('ps').onclick=ex;$('pz').onclick=()=>S.p.length&&(act(()=>{S.p=[];S.res=null;S.pin=[]}),toast('명단을 비웠습니다. 되돌리기로 살릴 수 있습니다.'));
-$('pi').onclick=()=>dlg('텍스트 넣기','한 줄에 한 명씩, 캐릭터는 / 로 나눕니다. 첫 캐릭터가 본캐이고, 부캐는 직업 앞에 닉네임을 적을 수 있습니다. 예: 하늘빛[시엘] 수호성 642.0k / 별빛 치유성 621.0k','');
-$('pc').onclick=()=>S.p.length?copy(S.p.map(p=>`${p.n.replace(/\s+/g,'')||'이름없음'}${p.s?`[${p.s}]`:''} `+p.c.slice(0,1+S.alt).map((c,i)=>({...c,n:i?(c.n||'').replace(/\s+/g,''):''})).filter(c=>c.j).map(c=>[c.n,c.j,c.i,c.w,c.x&&'(제외)'].filter(Boolean).join(' ')).join(' / ')+(p.off?' (쉬기)':'')).join('\n'),'명단을 복사했습니다.'):toast('복사할 명단이 없습니다.');
+$('pi').onclick=()=>dlg('텍스트 넣기','편하게 적어도 됩니다. 한 줄에 한 명만 적어 주세요. 첫 캐릭터가 본캐입니다. 예: 하늘빛[시엘] 수호성 642.0k / 별빛 치유성 621.0k','');
+$('pc').onclick=()=>S.p.length?copy(S.p.map(p=>`${p.n.replace(/\s+/g,'')||'이름없음'}${p.s?`[${p.s}]`:''} `+p.c.slice(0,1+S.alt).map((c,i)=>({...c,n:i?(c.n||'').replace(/\s+/g,''):''})).filter(c=>c.j).map(c=>[c.n,c.j,c.i,c.w&&cf(c.w),c.x&&'(제외)'].filter(Boolean).join(' ')).join(' / ')+(p.off?' (쉬기)':'')).join('\n'),'명단을 복사했습니다.'):toast('복사할 명단이 없습니다.');
 // 이미지 글자 인식: 처음 쓸 때만 인식기를 내려받고, 이미지는 브라우저 안에서만 읽음
 let tess;
 const loadTess=()=>tess||=new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';e.integrity='sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';e.crossOrigin='anonymous';e.onload=ok;e.onerror=()=>{tess=null;e.remove();no()};document.head.append(e)});
@@ -294,12 +367,21 @@ async function ocr(files){const imgs=[...files].filter(f=>f.type.startsWith('ima
 $('pg').onclick=()=>{dlg('이미지 넣기','채팅 부분만 잘라 캡처한 이미지를 고르거나 Ctrl+V로 붙여넣으세요. 한 줄에 닉네임, 직업, 수치가 있어야 읽습니다.','');$('do').hidden=false;$('ib').hidden=false};
 $('ib1').onclick=()=>$('if').click();$('if').onchange=e=>{ocr(e.target.files).then(()=>e.target.value='')};
 $('di').addEventListener('paste',e=>{const f=e.clipboardData?.files;if(f?.length&&!$('do').hidden){e.preventDefault();ocr(f)}});
-$('do').onclick=()=>{const r=add($('tx').value),done=`${r.P.length-r.up}명을 추가`+(r.up?`, ${r.up}명을 갱신`:'')+'했습니다.';if(!r.P.length)$('de').textContent='읽을 수 있는 줄이 없습니다. 닉네임, 직업, 수치 순서로 적어 주세요.';else if(r.bad.length){$('tx').value=r.bad.join('\n');$('de').textContent=`${done} 남은 ${r.bad.length}줄은 읽지 못했습니다.`}else{$('di').close();toast(done)}};$('dx').onclick=()=>$('di').close();
+// 등록 전에 어떻게 읽었는지 보여 주고, 맞다고 하면 넣음
+const show=c=>[c.n,c.j||'직업 미정',c.w?cf(c.w):'',c.i?`템렙 ${nf(c.i)}`:'',c.x?'(제외)':''].filter(Boolean).join(' ');
+function review(r){const on=!!r;$('pv').hidden=!on;$('back').hidden=!on;$('tx').hidden=on;$('do').textContent=on?'맞아요, 추가':'확인하기';if(!on)return;
+ $('pv').innerHTML=r.P.map(p=>`<li><b>${esc(p.n)}</b> <span class="dim">${esc(p.s||'서버 없음')}${p.off?', 이번 주 쉬기':''}${S.p.some(q=>q.n===p.n&&(!p.s||!q.s||q.s===p.s))?', 기존 참가자 갱신':''}</span>${p.c.map((c,i)=>`<div>${i?'부캐'+i:'본캐'} ${esc(show(c))}</div>`).join('')}${p.notes.length?`<small class="wn">추정: ${esc(p.notes.join(', '))}</small>`:''}</li>`).join('')+r.bad.map(b=>`<li class="wn">못 읽음 (${b.why}): ${esc(b.line)}</li>`).join('')}
+$('back').onclick=()=>{review(null);$('de').textContent='';$('tx').focus()};
+$('do').onclick=()=>{if($('pv').hidden){const r=parse($('tx').value);if(!r.P.length){$('de').textContent='읽을 수 있는 줄이 없습니다. 닉네임과 직업이 있어야 합니다.';return}$('de').textContent=`${r.P.length}명으로 읽었습니다. 맞는지 확인해 주세요.`;return review(r)}
+ const r=add($('tx').value),done=`${r.P.length-r.up}명을 추가`+(r.up?`, ${r.up}명을 갱신`:'')+'했습니다.';review(null);if(r.bad.length){$('tx').value=r.bad.map(b=>b.line).join('\n');$('de').textContent=`${done} 남은 ${r.bad.length}줄은 고쳐서 다시 확인하세요.`}else{$('di').close();toast(done+(S.p.some(p=>p.c.some((c,i)=>!c.j&&(i?c.n:p.n)))?' 직업이 빈 캐릭터는 전투력 불러오기를 눌러 주세요.':''))}};
+$('dx').onclick=()=>$('di').close();
 $('pl').addEventListener('input',e=>{const t=e.target,f=t.dataset.f,b=t.closest('[data-p]');if(!f||!b)return;const p=S.p.find(x=>x.id===b.dataset.p),ci=t.closest('[data-c]')?.dataset.c;if(!p)return;
- if(ci!=null){while(p.c.length<=ci)p.c.push({j:'',i:'',w:''});p.c[ci][f]=f==='x'?t.checked:f==='j'||f==='n'?t.value:num(t.value)||''}
+ if(ci!=null){while(p.c.length<=ci)p.c.push({j:'',i:'',w:''});p.c[ci][f]=f==='x'?t.checked:f==='j'||f==='n'?t.value:(f==='w'?cpin(t.value):num(t.value))||''}
  else if(f==='off'){p.off=t.checked;b.classList.toggle('off',p.off)}
  else{p[f]=t.value;const m=f==='n'&&/^(.*?)\s*\[([^\]]+)\]$/.exec(t.value);if(m){p.n=t.value=m[1];p.s=$('s'+p.id).value=m[2]}}
  save();res();head()});
+$('pl').addEventListener('change',e=>{const t=e.target;if(t.dataset.f==='w'&&t.value)t.value=cf(cpin(t.value))});
+$('mn').onchange=()=>{if(S.m==='cp'&&S.mn)$('mn').value=cf(S.mn)};
 $('pl').addEventListener('click',e=>{const b=e.target.closest('[data-p]'),id=b?.dataset.p;if(!id)return;if('me'in e.target.dataset){me=me===id?null:id;ls.set('rot.me',me);all()}if('del'in e.target.dataset)act(()=>S.p=S.p.filter(p=>p.id!==id))});
 $('gen').onclick=gen;$('un').onclick=()=>{if(his.length){S=fix(JSON.parse(his.pop()));sel=null;save();all()}};
 $('ca').onclick=()=>copy(games().map(tg).join('\n\n'),'전체 편성을 복사했습니다.');

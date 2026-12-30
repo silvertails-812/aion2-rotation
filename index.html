@@ -329,23 +329,28 @@ function bare(l){const t=clean(l.replace(/[:：]\s*$/,'')).trim(),full=v=>{v=v.t
  if(found.length&&!t.replace(U,'').replace(/[\s,\/|\[\]]/g,'')){const r=found.map(m=>m[1]?person(m[1],m[2],true):person(m[4],m[3],false));return r.every(Boolean)?r:null}
  const w=t.split(/[\s@\-_·,\/|:]+/).filter(Boolean);if(w.length!==2)return null;
  const k=full(w[1])?1:full(w[0])?0:-1,r=k<0||FILL.test(w[1-k])||number(w[1-k])||lookup(w[1-k],false)?null:person(w[1-k],w[k],false);return r&&[r]}
-// "[본캐]부캐[서버]" 형식. 본캐 서버가 따로 있으면 "[본캐[서버]]"
-const UNIT=/\[\s*([^\[\]\s:]{1,16})\s*(?:[\[(]\s*([^\[\]()]{1,10}?)\s*[\])])?\s*\]\s*([^\s\[\]():,\/|]{1,16})?\s*(?:[\[(]\s*([^\[\]()]{1,10}?)\s*[\])])?/g;
+// "[본캐] 부캐1[서버], 부캐2[서버]" 형식. 본캐 서버가 따로 있으면 "[본캐[서버]]"
+const TOK=/\[\s*([^\[\]]*?)\s*(?:[\[(]\s*([^\[\]()]*?)\s*[\])])?\s*\]|\(\s*([^()\[\]]*?)\s*\)|([^\s\[\](),\/|:：+&]+)/g;
 const srvName=v=>{v=(v||'').trim().replace(/\s*서버$/,'');return!v||SV.includes(v)?v:v.length>1&&SV.find(x=>x.startsWith(v))||v};
 function units(l){const t=clean(l.replace(/\[\s*(?:전체|지역|파티|공격대|공대|연합|레기온|귓속말|거래|성역)\s*\]/g,' ').replace(/^\s*\[(?:오전|오후)?\s*\d{1,2}:\d{2}\]/,'')).trim();
  // clean은 괄호를 건드리지 않으므로 원래 모양 그대로 나눔
- if(!t.startsWith('['))return null;const m=[...t.matchAll(UNIT)];if(!m.length||m[0].index)return null;
- // "[지켈]노경현"처럼 앞이 서버면 서버+닉네임 형식
- if(m.some(x=>SV.includes(srvName(x[1]))&&!x[2]))return null;
- const rest=t.replace(UNIT,' ').replace(/^[\s:：,\/|]+|[\s:：,\/|]+$/g,'');if(m.length>1&&rest)return null;
- return m.map(x=>{const n=x[1],ms=srvName(x[2]),as=srvName(x[4]),alt=x[3]&&x[3]!==n?x[3]:'',o={n:alt,j:'',i:'',w:''},notes=[];
-  for(const raw of rest.split(/[\s:：,\/|]+/).filter(Boolean)){const v=number(raw),j=v?null:lookup(raw,true);if(j&&!o.j)o.j=j[0];else if(v?.f&&!o[v.f])o[v.f]=v.v}
-  const c=alt?[{n:'',j:'',i:'',w:''},o]:[o];if(!alt)o.n='';
-  return{n,s:'',off:false,c,notes,sub:false,u:{ms,as}}})}
+ if(!t.startsWith('['))return null;const out=[];let p=null,alt=null,end=0;
+ for(const m of t.matchAll(TOK)){const[all,box,nested,paren,word]=m,adjacent=m.index===end;end=m.index+all.length;
+  const flag=box??paren;
+  if(flag==='제외'){const c=alt||p?.c[0];if(c)c.x=true;continue}if(flag==='쉬기'){if(p)p.off=true;continue}
+  // 부캐 바로 뒤 대괄호는 서버, 그 밖의 대괄호는 다음 사람의 본캐
+  if(paren!==undefined||box!==undefined&&!nested&&alt&&!alt.as&&(SV.includes(srvName(box))||adjacent)){const v=srvName(flag);if(alt)alt.as=v;else if(p)p.u.ms=v;continue}
+  if(box!==undefined){if(!/^[^\s:]{1,16}$/.test(box)||!nested&&!p&&SV.includes(srvName(box)))return null;
+   p={n:box,s:'',off:false,c:[{n:'',j:'',i:'',w:''}],notes:[],sub:false,u:{ms:srvName(nested),as:''}};out.push(p);alt=null;continue}
+  const next=t[end]==='[',v=number(word),j=v||next?null:lookup(word,true),c=alt||p.c[0];
+  if(j){if(!c.j)c.j=j[0];else{p.c.push(alt={n:'',j:j[0],i:'',w:''})}}
+  else if(v){if(v.f&&!c[v.f])c[v.f]=v.v}
+  else if(next||!FILL.test(word)&&/[가-힣A-Za-z]/.test(word)&&!/^\d|[요까죠]$/.test(word)){if(word===p.n){alt=null;continue}p.c.push(alt={n:word.slice(0,24),j:'',i:'',w:''})}}
+ if(!out.length)return null;for(const p of out)p.u.as=p.c.find(c=>c.as)?.as||'';return out}
 // 본캐 서버: 직접 적은 것 > 이미 등록된 사람 > 첫 줄 본캐 > '나' > 뒤에 적힌 서버
 function settle(P){const mine=typeof S!=='undefined'?S.p.find(x=>x.id===me)?.s:'',first=P.find(p=>p.u),base=first&&(first.u.ms||first.u.as)||mine||'';
  for(const p of P){if(!p.u)continue;const{ms,as}=p.u,old=typeof S!=='undefined'?S.p.find(x=>x.n===p.n)?.s:'';p.s=(ms||old||base||as).slice(0,12);
-  if(as&&as!==p.s&&p.c[1])p.c[1].s=as;const unknown=[p.s,as].filter(v=>v&&!SV.includes(v));for(const v of new Set(unknown))p.notes.push(`'${v}'은 서버 목록에 없어요`);delete p.u}
+  for(const c of p.c){if(c.as&&c.as!==p.s)c.s=c.as;delete c.as}const unknown=[p.s,...p.c.map(c=>c.s)].filter(v=>v&&!SV.includes(v));for(const v of new Set(unknown))p.notes.push(`'${v}'은 서버 목록에 없어요`);delete p.u}
  // 같은 본캐가 여러 줄이면 한 사람으로 묶음
  const out=[];for(const p of P){const q=out.find(q=>q.n===p.n&&q.s===p.s);if(!q){out.push(p);continue}q.off||=p.off;q.notes.push(...p.notes);
   for(const c of p.c){const o=q.c.find((o,k)=>c.n?o.n===c.n:!k);if(o){o.j||=c.j;o.i||=c.i;o.w||=c.w}else q.c.push(c)}}

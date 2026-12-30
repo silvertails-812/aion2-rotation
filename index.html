@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>성역 로테이션 편성</title>
+<meta name="claude:search" content="아이온2 성역 본캐·부캐 로테이션을 자동으로 짜 주는 파티 편성 도구. 참가자의 직업과 아이템 레벨 또는 전투력을 넣으면 판마다 1파티·2파티를 균형 있게 나누고, 자리를 바꾸거나 고정한 뒤 글로 복사한다. 던전마다 색이 바뀌는 그림 머리와 직업 아이콘 자리표가 있다. 레이드 로스터, 공대 자동 배정, 팀 빌더.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+body{--g:#0e2735;--p:#163a4c;--q:#23536a;--a:#a5e7f8;--ink:#eefaff;--dim:#abcbd8;--s1:#1d5674;--s2:#c4ebf4;--m1:#6fa9c2;--m2:#437f9c;--f:#f3fcff;--w:#ffb199;color-scheme:dark}
+body[data-d=muspel]{--g:#2b1012;--p:#3d191a;--q:#5a2927;--a:#ff8260;--ink:#fbeeea;--dim:#dbb8af;--s1:#7d1a16;--s2:#f58a44;--m1:#6b1c18;--m2:#48100f;--f:#2b0d0d;--w:#ffd98a}
+body[data-d=ero]{--g:#1b2a12;--p:#28391b;--q:#3d532a;--a:#c8e85a;--ink:#f5fbe8;--dim:#bfcea8;--s1:#24361a;--s2:#a9c546;--m1:#4b6029;--m2:#34461d;--f:#1a2711}
+body[data-d=rudra]{--g:#2a1230;--p:#3b1c43;--q:#572e61;--a:#f79ad5;--ink:#fdeefa;--dim:#d8b5d5;--s1:#250d2c;--s2:#d56bb2;--m1:#5b2358;--m2:#3b153d;--f:#210c27}
+body[data-d=erek]{--g:#2b2416;--p:#3d3421;--q:#5a4e33;--a:#ffdc8f;--ink:#fff8e8;--dim:#d7caaa;--s1:#5c7f94;--s2:#f6d694;--m1:#b2945c;--m2:#7a6240;--f:#fff6df}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--g);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Hahmlet,"Nanum Myeongjo",serif;font-weight:800;line-height:1.15}h2{font-size:24px}
+.w{max-width:1360px;margin:auto;padding-inline:max(3vw,16px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:6px;background:var(--q);padding:8px 14px;font-weight:500}
+button.go{background:var(--a);color:var(--g);font-weight:700}button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true]{background:var(--a);color:var(--g);font-weight:700}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}[hidden]{display:none!important}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--dim);border-radius:6px;background:var(--g);padding:8px 10px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--a);flex:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dim{color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body data-d="snow" data-v="res">
+
+<style>
+.hero{position:relative;height:clamp(230px,27vw,330px);overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .w{position:relative;padding-top:26px}
+h1{font-size:clamp(32px,5vw,50px);color:#fff;text-shadow:0 2px 14px #0008}
+.hero p{color:#fff;font-weight:500;text-shadow:0 1px 8px #000b;margin-top:6px;max-width:34ch}
+.tabs{display:none}
+.cmd{position:sticky;top:0;z-index:5;background:var(--p);padding-block:10px}
+.cmd .w{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#sum{flex:1 1 150px;font-weight:500}
+@media(max-width:1000px){.tabs{display:flex;gap:6px;flex:1 1 100%}.tabs button{flex:1}}
+@media(max-width:480px){#sum{font-size:14px}.cmd button{padding:8px 10px}}
+</style>
+<header class="hero"><svg viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="sk" x2="0" y2="1"><stop style="stop-color:var(--s1)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient></defs>
+<rect width="1200" height="320" fill="url(#sk)"/><circle cx="905" cy="92" r="46" fill="#fff" opacity=".75"/>
+<path d="M-20 290 150 130 230 200 360 90 520 250 660 130 760 220 960 60 1230 280V320H-20Z" style="fill:var(--m1)"/>
+<path d="M150 130 230 200 190 300ZM360 90 520 250 400 310ZM660 130 760 220 700 310ZM960 60 1230 280 1010 310Z" style="fill:var(--m2)"/>
+<path d="M790 300 770 110 800 40 830 110 812 300Z" fill="#fff" opacity=".9"/><path d="M800 40 830 110 812 300H800Z" style="fill:var(--m2)" opacity=".55"/>
+<path d="M0 270Q300 220 620 262T1200 250V320H0Z" style="fill:var(--f)"/>
+<g id="mar"></g></svg>
+<div class="w"><h1>성역 로테이션 편성</h1><p>본캐와 부캐를 넣으면 판마다 파티를 고르게 나눠 드려요.</p></div></header>
+<div class="cmd"><div class="w"><nav class="tabs" aria-label="화면"><button data-v="ros">명단</button><button data-v="set">조건</button><button data-v="res">편성</button></nav>
+<div id="sum" role="status">불러오는 중입니다.</div><button id="un" disabled>되돌리기</button><button id="ca">전체 복사</button><button class="go" id="gen">편성하기</button></div></div>
+
+<style>
+.lay{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:28px;padding-block:24px 110px;align-items:start}
+section{margin-bottom:28px}.box{background:var(--p);border-radius:10px;padding:16px;margin-top:12px}
+.lb{display:block;font-size:14px;color:var(--dim);margin:14px 0 6px}.box>.lb:first-child{margin-top:0}
+.per{background:var(--p);border-radius:10px;padding:12px;margin-top:10px}.per.off{opacity:.55}
+.per .hd{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto auto;gap:6px}
+.chr{display:grid;grid-template-columns:44px minmax(0,1.1fr) minmax(0,1fr) auto;gap:6px;align-items:center;margin-top:6px}
+.chr>b{font-size:14px;font-weight:500;color:var(--dim)}.chr.m>b{color:var(--a);font-weight:700}
+.chr label{display:flex;align-items:center;gap:5px;font-size:14px;min-height:44px}
+.rq{display:grid;grid-template-columns:minmax(0,1fr) 72px 44px;gap:6px;margin-top:6px}
+ol{margin:0;padding:0;list-style:none}ol li{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin-top:6px;background:var(--q);border-radius:6px;padding-left:12px}
+ol li button{background:none}
+.ck{display:flex;gap:10px;margin-top:14px;cursor:pointer}
+@media(max-width:1000px){.lay{grid-template-columns:1fr;padding-top:16px}#L{display:contents}body[data-v=ros] :is(#S,#R),body[data-v=set] :is(#P,#R),body[data-v=res] :is(#S,#P){display:none}}
+</style>
+<main class="w lay"><div id="L">
+<section id="S"><h2>콘텐츠와 조건</h2><div class="box">
+<label class="lb" for="k">콘텐츠</label><select id="k"></select><p class="dim" id="ki" style="font-size:14px;margin-top:6px"></p>
+<span class="lb">균형 기준</span><div class="row" id="mt"><button data-m="il">아이템 레벨</button><button data-m="cp">전투력</button></div>
+<label class="lb" for="mn">최소 기준 (비우면 확인 안 함)</label><input id="mn" inputmode="numeric" maxlength="9">
+<span class="lb">판마다 파티 수</span><div class="row" id="fc"><button data-f="1">1파티 (5명)</button><button data-f="2">2파티 (10명)</button></div>
+<span class="lb">한 사람당 부캐 수</span><div class="row"><button id="am" aria-label="부캐 줄이기">−</button><b id="an"></b><button id="ap" aria-label="부캐 늘리기">+</button></div></div>
+<div class="box"><h3>파티마다 꼭 필요한 직업</h3><p class="dim" style="margin-top:6px">이 조건을 가장 먼저 맞춥니다. 사람이 모자라면 외부인원 자리로 비워 둡니다.</p>
+<div class="row" style="margin-top:10px"><button id="t1">기본: 탱 1, 서폿 1</button><button id="t2">정석: 탱 1, 호법 1, 치유 1, 원딜 2</button></div>
+<div id="rq"></div><button id="ra" style="margin-top:8px">조건 추가</button></div>
+<div class="box"><h3>그다음 우선순위</h3><p class="dim" style="margin-top:6px">위에 있을수록 먼저 맞춥니다.</p><ol id="pr"></ol>
+<label class="ck"><input type="checkbox" id="pk"><span><b>본캐 한 파티에 몰아주기</b><br><span class="dim">판마다 본캐를 한 파티에 최대한 모읍니다. 위 우선순위보다 먼저 적용됩니다.</span></span></label></div></section>
+<section id="P"><h2>참가자 명단</h2><div class="row" style="margin-top:12px"><button class="go" id="pa">참가자 추가</button><button id="pi">명단 붙여넣기</button><button id="pc">명단 복사</button><button id="ps">예시 넣기</button><button id="pz">비우기</button></div><div id="pl"></div></section></div>
+
+<style>
+.gm{background:var(--p);border-radius:12px;padding:clamp(14px,2vw,22px);margin-top:14px}
+.gh{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+.gh h3{font-size:26px}.gh b{font:800 26px/1 Hahmlet,serif;color:var(--a)}
+.ph{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:14px 0 6px;min-height:44px}.ph strong{font-size:18px}.ph button{margin-left:auto}
+.wn{color:var(--w);font-weight:700}
+.st{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.s{position:relative;min-height:138px;padding:10px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.3;font-weight:400;font-size:14px;background:var(--c);color:#14171c;border-radius:8px}
+.s svg{width:36px;height:36px;margin-bottom:auto}.s b{font-size:17px;font-weight:700}.s small{font-size:13px}
+.s .k{position:absolute;top:8px;right:8px;font-size:13px;font-weight:700;text-align:right}
+.s.e{background:none;color:var(--dim);border:2px dashed var(--q);justify-content:center}
+.s.sel{outline:4px solid #fff;outline-offset:1px}.s.me{box-shadow:inset 0 0 0 4px #14171c}
+.s.low>small{font-weight:700}
+#bar{position:fixed;inset:auto 0 0;z-index:9;background:var(--ink);color:var(--g);padding:10px 0}#bar button{background:var(--g);color:var(--ink)}#bar span{flex:1 1 200px}
+@media(max-width:620px){.st{grid-template-columns:1fr;gap:5px}.s{min-height:52px;display:grid;grid-template-columns:32px minmax(0,1.3fr) minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:8px 12px}.s svg{width:30px;height:30px;margin:0}.s .k{position:static;order:9}.s.e{display:flex;min-height:46px}}
+</style>
+<section id="R"><h2>편성 결과</h2><p class="dim" id="rs" style="margin-top:6px"></p><div id="rl"></div></section></main>
+<div id="bar" hidden><div class="w row"><span id="bt"></span><button id="bp">자리 고정</button><button id="bn">이름 복사</button><button id="bx">취소</button></div></div>
+
+<style>
+dialog{border:0;border-radius:12px;background:var(--p);color:var(--ink);width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px;overflow:auto}dialog::backdrop{background:#000a}
+#to{position:fixed;inset:auto auto 84px 50%;transform:translateX(-50%);margin:0;border:0;border-radius:8px;background:var(--ink);color:var(--g);padding:10px 18px;width:max-content;max-width:calc(100vw - 24px)}
+</style>
+<dialog id="di"><h2 id="dt"></h2><p class="dim" id="dd" style="margin:8px 0 12px"></p><textarea id="tx" rows="9" aria-label="명단 글"></textarea><p id="de" class="wn" role="alert" style="min-height:1.5em;margin-top:6px"></p><div class="row" style="justify-content:space-between"><button id="dx">닫기</button><button class="go" id="do">명단에 추가</button></div></dialog>
+<div id="to" popover="manual" role="status"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),num=v=>+String(v??'').replace(/\D/g,'')||0,nf=v=>Math.round(v).toLocaleString('ko-KR');
+$('mar').innerHTML=Array.from({length:10},(_,i)=>{const x=i<5?430+i*34:630+(i-5)*34-(i>4?10:0),y=258+(i%2)*6;return`<g transform="translate(${x} ${y})" fill="#101820"><circle cx="0" cy="-30" r="6"/><path d="M-8-22H8L11 6H-11Z"/><path d="M7-34 10-35 13 4H10Z"/></g>`}).join('');
+const K={
+s3:{n:'비탄의 설원 어려움',d:'snow',il:6200},s2:{n:'비탄의 설원 보통',d:'snow',il:6000},s1:{n:'비탄의 설원 쉬움',d:'snow',il:5800},
+m2:{n:'무스펠의 성배 어려움',d:'muspel',cp:600000},m1:{n:'무스펠의 성배 보통',d:'muspel',il:4500,cp:550000},
+e1:{n:'침식의 정화소',d:'ero',il:3700,cp:400000},r1:{n:'심연의 재련: 루드라',d:'rudra',cp:200000},r2:{n:'루드라 챌린지',d:'rudra',cp:1200000},
+k1:{n:'승천의 요새 에레크',d:'erek',t:'1월 20일 추가 예정이라 입장 기준은 아직 비워 두었습니다.'}};
+const J={수호성:['#8cc8ff','M12 2 21 5V12Q20 19 12 22 4 19 3 12V5ZM12 5V19Q17 17 18 12V7Z'],검성:['#ffa684','M20 2 22 4 11 16 8 13ZM5 12 12 19 10 21 8 19 4 23 1 20 5 16 3 14Z'],치유성:['#a4efac','M9 2H15V9H22V15H15V22H9V15H2V9H9Z'],호법성:['#ffe07f','M12 1A6 6 0 0 1 14 13V23H10V13A6 6 0 0 1 12 1ZM12 4A3 3 0 1 0 12 10 3 3 0 1 0 12 4Z'],살성:['#ff9dba','M3 2 13 12 10 15ZM21 2 11 12 14 15ZM9 14 11 16 5 22 3 20ZM15 14 13 16 19 22 21 20Z'],궁성:['#cdef7c','M6 1Q22 5 22 12T6 23L8 20Q17 17 17 12T8 4ZM1 11H15V9L20 12 15 15V13H1Z'],마도성:['#cfb8ff','M12 1 14.5 8.5 22 9 16 14 18 22 12 17.500 6 22 8 14 2 9 9.500 8.500Z'],정령성:['#8aeae0','M12 1Q21 11 20 16A8 7 0 0 1 4 16Q3 11 12 1ZM12 10Q8 15 9 17A3 3 0 0 0 15 17Q16 15 12 10Z'],권성:['#ffc592','M4 7H8V4H12V3H16V5H20V14L17 18V22H7V18L3 14V10ZM8 9V12H18V10H8Z']};
+const JL=Object.keys(J),RG={T:['탱커 (수호성, 검성)',['수호성','검성']],S:['서폿 (호법성, 치유성)',['호법성','치유성']],D:['딜러 (나머지 직업)',['살성','궁성','마도성','정령성','권성']],R:['원거리 딜러 (궁성, 마도성, 정령성)',['궁성','마도성','정령성']]};
+const RN={T:'탱커',S:'서폿',D:'딜러',R:'원딜'},hit=(r,j)=>RG[r]?RG[r][1].includes(j):r===j;
+const PR={ga:'판끼리 평균 맞추기',gm:'판끼리 본캐 수 맞추기',du:'같은 직업 겹치지 않기',pm:'1·2파티 본캐 수 맞추기',pa:'1·2파티 평균 맞추기'};
+const blank=()=>({v:1,k:'s3',m:'il',mn:6200,f:2,alt:2,p:[],rq:[{r:'T',n:1},{r:'S',n:1}],pr:Object.keys(PR),pk:false,res:null,pin:[],sig:''});
+const fix=s=>{const b=blank();if(!s||typeof s!=='object')return b;s={...b,...s};if(!K[s.k])s.k='s3';if(![1,2].includes(s.f))s.f=2;s.alt=Math.min(6,Math.max(0,s.alt|0));if(s.m!=='cp')s.m='il';
+ s.p=(Array.isArray(s.p)?s.p:[]).map(p=>({...p,c:(p.c||[]).map(c=>({...c}))}));s.rq=s.rq.map(r=>({...r}));s.pr=[...s.pr.filter(x=>PR[x]),...b.pr.filter(x=>!s.pr.includes(x))];s.res=s.res?[...s.res]:null;s.pin=[...s.pin];return s};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let S=blank(),db=null,ready=false,ro=false,dirty=false,tm=0,saving=false,sel=null,his=[],me=ls.get('rot.me'),tt=0,note='';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const val=c=>num(S.m==='il'?c.i:c.w);
+
+// 저장
+function save(){dirty=true;clearTimeout(tm);tm=setTimeout(flush,700)}
+async function flush(){if(!ready||ro||saving||!dirty)return;dirty=false;if(!db){ls.set('rot.data',S);return}saving=true;
+ try{await db.doc('board/main').set(JSON.parse(JSON.stringify(S)));note=''}catch(e){if(e?.code==='invalid_argument'){ro=true;note='보기 전용'}else{note='저장 안 됨';dirty=true;tm=setTimeout(flush,8000)}head()}
+ saving=false;if(dirty&&!note)save()}
+function toast(t){const o=$('to');o.textContent=t;if(o.matches(':popover-open'))o.hidePopover();o.showPopover();clearTimeout(tt);tt=setTimeout(()=>o.hidePopover(),3500)}
+function act(f){his.push(JSON.stringify(S));if(his.length>40)his.shift();f();sel=null;save();all()}
+
+// 명단
+const chars=()=>S.p.filter(p=>!p.off).flatMap(p=>p.c.slice(0,1+S.alt).map((c,i)=>({id:p.id+':'+i,p,c,i,j:c.j,v:val(c)})).filter(x=>J[x.j]&&!x.c.x));
+const look=()=>new Map(S.p.flatMap(p=>p.c.map((c,i)=>[p.id+':'+i,{id:p.id+':'+i,p,c,i,j:c.j,v:val(c)}])).filter(([,x])=>J[x.j]));
+const sig=()=>JSON.stringify([chars().map(x=>[x.id,x.j,x.v]),S.f,S.rq,S.pr,S.pk]);
+const newP=o=>({id:uid(),n:'',s:'',off:false,c:Array.from({length:1+S.alt},()=>({j:'',i:'',w:''})),...o});
+
+// 편성: 조건을 점수로 바꾸고 자리를 바꿔 가며 가장 좋은 배치를 찾음
+function solve(){
+ const C=chars(),F=S.f,cap=F*5;if(!C.length)return null;const by={};C.forEach(x=>by[x.p.id]=(by[x.p.id]||0)+1);
+ const idx=new Map(C.map((x,i)=>[x.id,i])),pin=S.res&&S.res.length%cap===0?S.pin.map(id=>[idx.get(id),S.res.indexOf(id)]).filter(([i,s])=>i!=null&&s>=0):[];
+ const G=Math.max(...Object.values(by),Math.ceil(C.length/cap)),N=G*cap,mean=C.reduce((a,x)=>a+x.v,0)/C.length||1,mm=C.filter(x=>!x.i).length/G||1;
+ const pi=C.map(x=>x.p.id),fresh=()=>{
+  const A=Array(N).fill(-1),L=Array(N).fill(0),D=new Set,has=Array.from({length:G},()=>new Set),cnt=Array(G).fill(0);
+  for(const[i,s]of pin)if(s<N){const g=s/cap|0;if(!has[g].has(pi[i])&&A[s]<0){A[s]=i;L[s]=1;D.add(i);has[g].add(pi[i]);cnt[g]++}}
+  const o=C.map((_,i)=>i).filter(i=>!D.has(i)).sort((a,b)=>by[pi[b]]-by[pi[a]]||(pi[a]<pi[b]?-1:pi[a]>pi[b]?1:0));
+  for(const i of o){let g=-1;for(let k=0;k<G;k++)if(cnt[k]<cap&&!has[k].has(pi[i])&&(g<0||cnt[k]<cnt[g]))g=k;if(g<0)return null;
+   let best=-1,bc=9;for(let q=0;q<F;q++){let c=0,e=-1;for(let s=g*cap+q*5;s<g*cap+q*5+5;s++)A[s]<0?e<0&&(e=s):c++;if(e>=0&&c<bc){bc=c;best=e}}A[best]=i;has[g].add(pi[i]);cnt[g]++}
+  return{A,L}};
+ const ps=(A,q)=>{let n=0,sum=0,m=0,d=0;const c={},h=S.rq.map(()=>0);for(let s=q*5;s<q*5+5;s++){const i=A[s];if(i<0)continue;const x=C[i];n++;sum+=x.v;if(!x.i)m++;if(c[x.j])d++;c[x.j]=1;S.rq.forEach((r,k)=>{if(hit(r.r,x.j))h[k]++})}
+  let u=0;S.rq.forEach((r,k)=>u+=Math.max(0,r.n-h[k]));return{n,sum,m,d,u:Math.max(0,u-(5-n))+u*.2}};
+ const W=[4096,512,64,8,1],sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)};
+ const cost=T=>{let u=0,d=0,pm=0,pa=0,pk=0;const ga=[],gm=[],gn=[];for(let g=0;g<G;g++){let n=0,s=0,m=0,mx=0;for(let q=0;q<F;q++){const t=T[g*F+q];n+=t.n;s+=t.sum;m+=t.m;u+=t.u;d+=t.d;mx=Math.max(mx,t.m)}
+   if(n)ga.push(s/n);gm.push(m);gn.push(n);pk+=mx/5;if(F===2){const a=T[g*2],b=T[g*2+1];pm+=Math.abs(a.m-b.m)/2;if(a.n&&b.n)pa+=Math.abs(a.sum/a.n-b.sum/b.n)/mean*20}}
+  const v={ga:sd(ga)/mean*20,gm:sd(gm)/mm,du:d/(G*F),pm:pm/G,pa:pa/G};let c=u*1e6+sd(gn)*2e4-(S.pk?pk/G*4e4:0);S.pr.forEach((k,i)=>{if(!(S.pk&&k==='pm'))c+=v[k]*W[i]});return c};
+ let B=null,bc=Infinity;
+ for(let r=0;r<3;r++){const z=fresh();if(!z)return'pin';const{A,L}=z,T=Array.from({length:G*F},(_,q)=>ps(A,q));let c=cost(T);if(c<bc){bc=c;B=[...A]}const it=22000,free=[...A.keys()].filter(s=>!L[s]);if(free.length<2)break;
+  for(let t=0;t<it;t++){const a=free[Math.random()*free.length|0],b=free[Math.random()*free.length|0],x=A[a],y=A[b],qa=a/5|0,qb=b/5|0;if(qa===qb||x===y)continue;const g1=a/cap|0,g2=b/cap|0;
+   if(g1!==g2){let bad=0;for(let s=0;s<cap;s++){const i=A[g2*cap+s],k=A[g1*cap+s];if(x>=0&&i>=0&&g2*cap+s!==b&&pi[i]===pi[x])bad=1;if(y>=0&&k>=0&&g1*cap+s!==a&&pi[k]===pi[y])bad=1}if(bad)continue}
+   A[a]=y;A[b]=x;const oa=T[qa],ob=T[qb];T[qa]=ps(A,qa);T[qb]=ps(A,qb);const n=cost(T),tmp=3000*(.02/3000)**(t/it);
+   if(n<=c||Math.random()<Math.exp((c-n)/tmp)){c=n;if(c<bc-1e-9){bc=c;B=[...A]}}else{A[a]=x;A[b]=y;T[qa]=oa;T[qb]=ob}}}
+ // 파티 안에서는 탱커, 딜러, 호법, 치유 순으로 정렬 (고정 자리는 그대로)
+ const lock=new Set(pin.map(p=>p[1])),or=['수호성','검성','권성','살성','궁성','마도성','정령성','호법성','치유성'];
+ for(let q=0;q<N/5;q++){const s=[0,1,2,3,4].map(k=>q*5+k).filter(k=>!lock.has(k)),v=s.map(k=>B[k]).sort((a,b)=>(a<0?99:or.indexOf(C[a].j))-(b<0?99:or.indexOf(C[b].j)));s.forEach((k,i)=>B[k]=v[i])}
+ return B.map(i=>i<0?'':C[i].id)}
+function gen(){if(!chars().length)return toast('명단에 직업을 고른 캐릭터가 없습니다.');const r=solve();if(r==='pin')return toast('고정한 자리 때문에 편성할 수 없습니다. 고정을 몇 개 풀어 주세요.');act(()=>{S.res=r;S.pin=S.pin.filter(x=>r.includes(x));S.sig=sig()});view('res')}
+
+// 결과
+const games=()=>{if(!S.res)return[];const M=look(),cap=S.f*5,g=[];for(let i=0;i<S.res.length;i+=cap){const ps=[];for(let q=0;q<S.f;q++)ps.push(Array.from({length:5},(_,k)=>({s:i+q*5+k,x:M.get(S.res[i+q*5+k])})));g.push(ps)}return g};
+const avg=a=>{const v=a.filter(o=>o.x);return v.length?v.reduce((t,o)=>t+o.x.v,0)/v.length:0};
+const need=p=>S.rq.flatMap(r=>Array(Math.max(0,r.n-p.filter(o=>o.x&&hit(r.r,o.x.j)).length)).fill(RN[r.r]||r.r));
+const nm=x=>(x.p.n||'이름 없음')+(x.p.s?`[${x.p.s}]`:'');
+const seatH=(o,ex)=>{const x=o.x,on=sel===o.s?' sel':'';if(!x)return`<button class="s e${on}" data-s="${o.s}"${ro?' disabled':''}>${ex?'외부 '+ex:'외부인원'}</button>`;
+ const low=S.mn&&x.v<S.mn;return`<button class="s${on}${x.p.id===me?' me':''}${low?' low':''}" style="--c:${J[x.j][0]}" data-s="${o.s}" draggable="${!ro}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#14171c" fill-rule="evenodd" d="${J[x.j][1]}"/></svg><span class="k">${x.i?'부캐'+x.i:'본캐'}${S.pin.includes(x.id)?'<br>고정':''}</span><span><b>${esc(x.p.n||'이름 없음')}</b>${x.p.s?` <small>${esc(x.p.s)}</small>`:''}</span><small>${x.j} ${x.v?nf(x.v):'미입력'}${low?' 미달':''}</small></button>`};
+function res(){const G=games(),n=S.p.length;$('rs').textContent=G.length?(S.sig!==sig()?'명단이나 조건이 바뀌었습니다. 편성하기를 다시 누르면 반영됩니다.':ro?'':'자리를 누르고 다른 자리를 누르면 서로 바뀝니다. 끌어다 놓아도 됩니다.'):'';
+ $('rl').innerHTML=G.map((g,i)=>{const a=g.flat(),ids=a.filter(o=>o.x).map(o=>o.x.p.id),dp=[...new Set(ids.filter((x,k)=>ids.indexOf(x)!==k))].map(id=>S.p.find(p=>p.id===id)?.n);
+  return`<article class="gm"><div class="gh"><h3>${i+1}판</h3><span><span class="dim">평균</span> <b>${nf(avg(a))}</b></span></div><div class="row dim" style="margin-top:8px">본캐 ${a.filter(o=>o.x&&!o.x.i).length}명, 외부인원 ${a.filter(o=>!o.x).length}명<button data-cg="${i}" style="margin-left:auto;color:var(--ink)">${i+1}판 복사</button></div>${dp.length?`<p class="wn">${esc(dp.join(', '))} 님이 이 판에 두 번 들어 있습니다.</p>`:''}
+${g.map((p,q)=>{const nd=need(p),em=p.filter(o=>!o.x).length,v=avg(p);let e=0;return`<div class="ph"><strong>${q+1}파티</strong><span>평균 ${nf(v)}</span>${S.mn&&v&&v<S.mn?'<span class="wn">기준 미달</span>':''}${nd.length>em?`<span class="wn">${nd.slice(em).join(', ')} 부족</span>`:''}<button data-cp="${i},${q}">복사</button></div><div class="st">${p.map(o=>seatH(o,o.x?'':nd[e++])).join('')}</div>`}).join('')}</article>`}).join('')||
+ `<div class="gm"><h3>${n?'명단이 준비되면 편성하기를 누르세요':'아직 참가자가 없습니다'}</h3><p class="dim" style="margin-top:6px">${n?'아래 자리에 캐릭터가 채워집니다.':'참가자를 추가하거나 예시를 넣어 먼저 둘러볼 수 있습니다.'}</p>${ro?'':`<div class="row" style="margin-top:12px">${n?'':'<button class="go" data-go="add">참가자 추가</button><button data-go="ex">예시 넣기</button>'}</div>`}${Array.from({length:S.f},(_,q)=>`<div class="ph"><strong>${q+1}파티</strong></div><div class="st">${(()=>{const d=need([]);return Array.from({length:5},(_,k)=>`<div class="s e">${d[k]||'빈자리'}</div>`).join('')})()}</div>`).join('')}</div>`;
+ const o=sel!=null&&G.flat(2).find(o=>o.s===sel);$('bar').hidden=!o||ro;if(o){$('bt').textContent=(o.x?`${nm(o.x)} ${o.x.j}`:'외부인원 자리')+' 선택됨. 바꿀 자리를 누르세요.';$('bp').hidden=$('bn').hidden=!o.x;$('bp').textContent=o.x&&S.pin.includes(o.x.id)?'고정 풀기':'자리 고정'}}
+const swap=(a,b)=>act(()=>{[S.res[a],S.res[b]]=[S.res[b],S.res[a]]});
+const tp=(p,q)=>{const d=need(p);let e=0;return`${q+1}파티 (평균 ${nf(avg(p))})\n`+p.map(o=>o.x?`- ${o.x.j} ${nm(o.x)} ${o.x.i?'부캐'+o.x.i:'본캐'} ${o.x.v?nf(o.x.v):''}`.trim():`- 외부 ${d[e++]||'인원'}`).join('\n')},tg=(g,i)=>`[${K[S.k].n}] ${i+1}판\n`+g.map(tp).join('\n');
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch{dlg('직접 복사하세요','',t)}}
+
+// 화면
+function head(){const c=chars(),G=S.res?S.res.length/(S.f*5):0;$('sum').textContent=ready?`${S.p.filter(p=>!p.off).length}명, 캐릭터 ${c.length}개${G?`, ${G}판`:''}${note?` (${note})`:''}`:'불러오는 중입니다.';$('un').disabled=!his.length;$('gen').hidden=$('un').hidden=ro;$('gen').disabled=!ready;$('gen').textContent=S.res?'다시 편성':'편성하기';$('ca').disabled=!S.res;
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===document.body.dataset.v))}
+function set(){const k=K[S.k];document.body.dataset.d=k.d;$('k').value=S.k;$('ki').textContent=k.t||[k.il&&`입장 아이템 레벨 ${nf(k.il)}`,k.cp&&`${S.k==='r2'?'입장':'참고'} 전투력 ${nf(k.cp)}`].filter(Boolean).join(', ');
+ $('mt').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.m));$('fc').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===S.f));
+ if(document.activeElement!==$('mn'))$('mn').value=S.mn||'';$('an').textContent=S.alt+'개';$('pk').checked=S.pk;
+ $('rq').innerHTML=S.rq.map((r,i)=>`<div class="rq"><select id="rr${i}" data-r="${i}" aria-label="필요한 직업">${[...Object.entries(RG).map(([k,v])=>[k,v[0]]),...JL.map(j=>[j,j])].map(([k,v])=>`<option value="${k}"${k===r.r?' selected':''}>${v}</option>`).join('')}</select><select id="rn${i}" data-rn="${i}" aria-label="최소 인원">${[1,2,3,4,5].map(n=>`<option value="${n}"${n===r.n?' selected':''}>${n}명</option>`).join('')}</select><button data-rx="${i}" aria-label="조건 지우기">✕</button></div>`).join('');
+ $('pr').innerHTML=S.pr.map((k,i)=>`<li>${i+1}. ${PR[k]}<button data-up="${i}" aria-label="위로"${i?'':' disabled'}>▲</button><button data-dn="${i}" aria-label="아래로"${i<4?'':' disabled'}>▼</button></li>`).join('')}
+function ros(){const f=S.m==='il'?'i':'w';$('pl').innerHTML=S.p.map(p=>{const q=esc(p.id);return`<div class="per${p.off?' off':''}" data-p="${q}"><div class="hd"><input id="n${q}" data-f="n" value="${esc(p.n)}" maxlength="24" placeholder="닉네임[서버]" aria-label="닉네임"><input id="s${q}" data-f="s" value="${esc(p.s)}" maxlength="12" placeholder="서버" aria-label="서버"><button data-me aria-pressed="${p.id===me}" title="내 자리를 결과에서 강조">나</button><button data-del aria-label="참가자 지우기">✕</button></div>
+${Array.from({length:1+S.alt},(_,i)=>{const c=p.c[i]||{};return`<div class="chr${i?'':' m'}" data-c="${i}"><b>${i?'부캐'+i:'본캐'}</b><select id="j${q}${i}" data-f="j" aria-label="직업"><option value="">직업</option>${JL.map(j=>`<option${j===c.j?' selected':''}>${j}</option>`).join('')}</select><input id="v${q}${i}" data-f="${f}" inputmode="numeric" maxlength="9" value="${esc(c[f]||'')}" placeholder="${f==='i'?'아이템 레벨':'전투력'}" aria-label="${f==='i'?'아이템 레벨':'전투력'}"><label title="이번 편성에서 빼기"><input type="checkbox" id="x${q}${i}" data-f="x"${c.x?' checked':''}>제외</label></div>`}).join('')}
+<label class="row" style="margin-top:6px"><input type="checkbox" id="o${q}" data-f="off"${p.off?' checked':''}>이번 주 쉬기</label></div>`}).join('')||'<div class="box dim">닉네임과 직업, 수치를 넣을 참가자를 추가하세요.</div>'}
+function all(){const id=document.activeElement?.id;set();ros();res();head();if(ro)$('L').querySelectorAll('input,select,button:not(#pc):not([data-me])').forEach(e=>e.disabled=true);if(id&&document.activeElement?.id!==id)$(id)?.focus({preventScroll:true})}
+function view(v){document.body.dataset.v=v;head()}
+function dlg(t,d,x){$('dt').textContent=t;$('dd').textContent=d;$('tx').value=x;$('de').textContent='';$('do').hidden=!d;$('di').showModal();if(!d)$('tx').select()}
+
+// 명단 글: 한 줄에 한 명, 캐릭터는 / 로 구분
+const AL=[...JL.map(j=>[j,j]),...JL.map(j=>[j.slice(0,-1),j])];
+function parse(t){const mx=[];const P=t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{let n='',s='';const c=l.split('/').map((g,k)=>{const o={j:'',i:'',w:''};if(!k)g=g.replace(/\[([^\]]+)\]/,(_,x)=>(s=x.trim(),' '));for(let x of g.replace(/(\d),(?=\d{3})/g,'$1').split(/[\s,:|]+/).filter(Boolean)){const a=!o.j&&AL.find(([z])=>z===x),m=/^(\d+(?:\.\d+)?)(k|만)?$/i.exec(x);if(a&&(n||k))o.j=a[1];else if(m&&(n||k)){const v=Math.round(m[1]*({k:1e3,K:1e3,만:1e4}[m[2]]||1));v<20000?o.i=v:o.w=v}else if(!k&&!n)n=x}return o}).filter(o=>o.j);mx.push(c.length);return n&&c.length?newP({n:n.slice(0,24),s:s.slice(0,12),c}):l});return{P:P.filter(x=>typeof x!=='string'),bad:P.filter(x=>typeof x==='string'),m:Math.max(0,...mx)}}
+const EX=`하늘빛[시엘] 수호성 6580 / 치유성 6370 / 궁성 6210
+달그림자[시엘] 치유성 6540 / 살성 6310 / 호법성 6180
+밤칼[이스라펠] 살성 6670 / 검성 6400 / 마도성 6240
+불꽃놀이[시엘] 마도성 6620 / 수호성 6340 / 치유성 6150
+화살비[이스라펠] 궁성 6550 / 호법성 6420 / 정령성 6270
+주먹밥[시엘] 권성 6490 / 치유성 6360 / 검성 6200
+물결[시엘] 정령성 6600 / 궁성 6330 / 수호성 6250
+칼바람[이스라펠] 검성 6640 / 마도성 6390 / 살성 6220
+새벽종[시엘] 호법성 6510 / 정령성 6350`;
+function add(t){const r=parse(t);if(r.P.length)act(()=>{S.alt=Math.min(6,Math.max(S.alt,r.m-1));S.p.push(...r.P)});return r}
+const ex=()=>{add(EX);gen();toast('예시 명단을 넣었습니다. 되돌리기로 지울 수 있습니다.')},addP=()=>{act(()=>S.p.push(newP()));view('ros');const e=$('n'+S.p.at(-1).id);e?.scrollIntoView({block:'center'});e?.focus({preventScroll:true})};
+
+$('k').innerHTML=Object.entries(K).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+const useK=()=>{const k=K[S.k];if(!k[S.m]&&(k.il||k.cp))S.m=k.il?'il':'cp';S.mn=k[S.m]||0};
+$('k').onchange=e=>act(()=>{S.k=e.target.value;useK();if(S.f!==2){S.f=2;S.res=null;S.pin=[]}});
+$('mt').onclick=e=>{const m=e.target.dataset.m;if(m)act(()=>{S.m=m;S.mn=K[S.k][m]||0})};
+$('fc').onclick=e=>{const f=+e.target.dataset.f;if(f&&f!==S.f)act(()=>{S.f=f;S.res=null;S.pin=[]})};
+$('mn').oninput=e=>{S.mn=num(e.target.value);save();res()};
+$('am').onclick=()=>S.alt&&act(()=>S.alt--);$('ap').onclick=()=>S.alt<6&&act(()=>S.alt++);
+$('pk').onchange=e=>act(()=>S.pk=e.target.checked);
+$('t1').onclick=()=>act(()=>S.rq=[{r:'T',n:1},{r:'S',n:1}]);$('t2').onclick=()=>act(()=>S.rq=[{r:'T',n:1},{r:'호법성',n:1},{r:'치유성',n:1},{r:'R',n:2}]);$('ra').onclick=()=>S.rq.length<9&&act(()=>S.rq.push({r:'D',n:1}));
+$('rq').onchange=e=>{const d=e.target.dataset;act(()=>{if(d.r)S.rq[d.r].r=e.target.value;if(d.rn)S.rq[d.rn].n=+e.target.value})};
+$('S').addEventListener('click',e=>{const d=e.target.dataset;if(d.rx)act(()=>S.rq.splice(d.rx,1));const i=+(d.up??d.dn),j=d.up?i-1:i+1;if(d.up||d.dn)act(()=>{[S.pr[i],S.pr[j]]=[S.pr[j],S.pr[i]]})});
+$('pa').onclick=addP;$('ps').onclick=ex;$('pz').onclick=()=>S.p.length&&(act(()=>{S.p=[];S.res=null;S.pin=[]}),toast('명단을 비웠습니다. 되돌리기로 살릴 수 있습니다.'));
+$('pi').onclick=()=>dlg('명단 붙여넣기','한 줄에 한 명씩, 캐릭터는 / 로 나눕니다. 첫 캐릭터가 본캐입니다. 예: 하늘빛[시엘] 수호성 6420 / 치유성 6210','');
+$('pc').onclick=()=>S.p.length?copy(S.p.map(p=>`${p.n.replace(/\s+/g,'')||'이름없음'}${p.s?`[${p.s}]`:''} `+p.c.slice(0,1+S.alt).filter(c=>c.j).map(c=>[c.j,c.i,c.w].filter(Boolean).join(' ')).join(' / ')).join('\n'),'명단을 복사했습니다.'):toast('복사할 명단이 없습니다.');
+$('do').onclick=()=>{const r=add($('tx').value);if(!r.P.length)$('de').textContent='읽을 수 있는 줄이 없습니다. 닉네임 뒤에 직업을 적어 주세요.';else if(r.bad.length){$('tx').value=r.bad.join('\n');$('de').textContent=`${r.P.length}명을 추가했습니다. 남은 ${r.bad.length}줄은 읽지 못했습니다.`}else{$('di').close();toast(`${r.P.length}명을 추가했습니다.`)}};$('dx').onclick=()=>$('di').close();
+$('pl').addEventListener('input',e=>{const t=e.target,f=t.dataset.f,b=t.closest('[data-p]');if(!f||!b)return;const p=S.p.find(x=>x.id===b.dataset.p),ci=t.closest('[data-c]')?.dataset.c;if(!p)return;
+ if(ci!=null){while(p.c.length<=ci)p.c.push({j:'',i:'',w:''});p.c[ci][f]=f==='x'?t.checked:f==='j'?t.value:num(t.value)||''}
+ else if(f==='off'){p.off=t.checked;b.classList.toggle('off',p.off)}
+ else{p[f]=t.value;const m=f==='n'&&/^(.*?)\s*\[([^\]]+)\]$/.exec(t.value);if(m){p.n=t.value=m[1];p.s=$('s'+p.id).value=m[2]}}
+ save();res();head()});
+$('pl').addEventListener('click',e=>{const b=e.target.closest('[data-p]'),id=b?.dataset.p;if(!id)return;if('me'in e.target.dataset){me=me===id?null:id;ls.set('rot.me',me);all()}if('del'in e.target.dataset)act(()=>S.p=S.p.filter(p=>p.id!==id))});
+$('gen').onclick=gen;$('un').onclick=()=>{if(his.length){S=fix(JSON.parse(his.pop()));sel=null;save();all()}};
+$('ca').onclick=()=>copy(games().map(tg).join('\n\n'),'전체 편성을 복사했습니다.');
+$('rl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.go)return d.go==='ex'?ex():addP();if(d.cg)return copy(tg(games()[d.cg],+d.cg),'이 판을 복사했습니다.');if(d.cp){const[i,q]=d.cp.split(',');return copy(`[${K[S.k].n}] ${+i+1}판 `+tp(games()[i][q],+q),'파티를 복사했습니다.')}
+ if(d.s&&!ro){const s=+d.s;if(sel==null)sel=s;else if(sel===s)sel=null;else return swap(sel,s);res();$('rl').querySelector(`[data-s="${s}"]`)?.focus({preventScroll:true})}};
+let dr=null;$('rl').addEventListener('dragstart',e=>{dr=e.target.closest?.('[data-s]')?.dataset.s;e.dataTransfer?.setData('text/plain','')});$('rl').addEventListener('dragover',e=>{if(dr!=null&&e.target.closest('[data-s]'))e.preventDefault()});$('rl').addEventListener('drop',e=>{const t=e.target.closest('[data-s]')?.dataset.s;if(dr!=null&&t&&t!==dr){e.preventDefault();swap(+dr,+t)}dr=null});
+$('bp').onclick=()=>{const id=S.res[sel];act(()=>S.pin=S.pin.includes(id)?S.pin.filter(x=>x!==id):[...S.pin,id])};$('bn').onclick=()=>{const x=look().get(S.res[sel]);if(x)copy(nm(x),'이름을 복사했습니다.')};$('bx').onclick=()=>{sel=null;res()};
+document.querySelector('.tabs').onclick=e=>e.target.dataset.v&&view(e.target.dataset.v);
+addEventListener('pagehide',flush);
+
+async function boot(kept){
+ all();const slow=setTimeout(()=>{if(!ready)$('sum').textContent='아직 불러오지 못했습니다. 연결되면 이어집니다.'},10000);
+ let s=null;try{s=await window.claude?.use?.('db')}catch{}
+ if(!s){clearTimeout(slow);ready=true;note='이 브라우저에만 저장';if(!kept)S=fix(ls.get('rot.data'));return all()}
+ try{const u=await window.claude.use('user');if(u&&await u.can('data.write')===false){ro=true;note='보기 전용'}}catch{}
+ db=s;db.doc('board/main').onSnapshot(q=>{if(q.metadata.fromCache&&!q.exists)return;if(q.metadata.fromCache&&ready)return;if(q.metadata.hasPendingWrites||dirty||saving)return;
+  clearTimeout(slow);const first=!ready;if(!q.metadata.fromCache)ready=true;if(first&&kept){kept=false;dirty=!ro;flush();return all()}
+  if(q.exists&&JSON.stringify(q.data())!==JSON.stringify(S)){S=fix(JSON.parse(JSON.stringify(q.data())));sel=null}all()},()=>{clearTimeout(slow);ready=true;ro=true;note='연결 끊김, 다시 열어 주세요';all()});
+}
+window.claude?.hot?.snapshot?.(()=>({S,his:his.slice(-5),v:document.body.dataset.v,dirty,t:$('di').open&&!$('do').hidden?$('tx').value:null}));
+const start=d=>{let k=false;if(d?.S){S=fix(d.S);his=d.his||[];document.body.dataset.v=d.v||'res';k=!!d.dirty}boot(k);if(d?.t!=null){$('pi').onclick();$('tx').value=d.t}};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>

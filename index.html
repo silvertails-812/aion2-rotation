@@ -329,11 +329,33 @@ function bare(l){const t=clean(l.replace(/[:：]\s*$/,'')).trim(),full=v=>{v=v.t
  if(found.length&&!t.replace(U,'').replace(/[\s,\/|\[\]]/g,'')){const r=found.map(m=>m[1]?person(m[1],m[2],true):person(m[4],m[3],false));return r.every(Boolean)?r:null}
  const w=t.split(/[\s@\-_·,\/|:]+/).filter(Boolean);if(w.length!==2)return null;
  const k=full(w[1])?1:full(w[0])?0:-1,r=k<0||FILL.test(w[1-k])||number(w[1-k])||lookup(w[1-k],false)?null:person(w[1-k],w[k],false);return r&&[r]}
+// "[본캐]부캐[서버]" 형식. 본캐 서버가 따로 있으면 "[본캐[서버]]"
+const UNIT=/\[\s*([^\[\]\s:]{1,16})\s*(?:[\[(]\s*([^\[\]()]{1,10}?)\s*[\])])?\s*\]\s*([^\s\[\]():,\/|]{1,16})?\s*(?:[\[(]\s*([^\[\]()]{1,10}?)\s*[\])])?/g;
+const srvName=v=>{v=(v||'').trim().replace(/\s*서버$/,'');return!v||SV.includes(v)?v:v.length>1&&SV.find(x=>x.startsWith(v))||v};
+function units(l){const t=clean(l.replace(/\[\s*(?:전체|지역|파티|공격대|공대|연합|레기온|귓속말|거래|성역)\s*\]/g,' ').replace(/^\s*\[(?:오전|오후)?\s*\d{1,2}:\d{2}\]/,'')).trim();
+ // clean은 괄호를 건드리지 않으므로 원래 모양 그대로 나눔
+ if(!t.startsWith('['))return null;const m=[...t.matchAll(UNIT)];if(!m.length||m[0].index)return null;
+ // "[지켈]노경현"처럼 앞이 서버면 서버+닉네임 형식
+ if(m.some(x=>SV.includes(srvName(x[1]))&&!x[2]))return null;
+ const rest=t.replace(UNIT,' ').replace(/^[\s:：,\/|]+|[\s:：,\/|]+$/g,'');if(m.length>1&&rest)return null;
+ return m.map(x=>{const n=x[1],ms=srvName(x[2]),as=srvName(x[4]),alt=x[3]&&x[3]!==n?x[3]:'',o={n:alt,j:'',i:'',w:''},notes=[];
+  for(const raw of rest.split(/[\s:：,\/|]+/).filter(Boolean)){const v=number(raw),j=v?null:lookup(raw,true);if(j&&!o.j)o.j=j[0];else if(v?.f&&!o[v.f])o[v.f]=v.v}
+  const c=alt?[{n:'',j:'',i:'',w:''},o]:[o];if(!alt)o.n='';
+  return{n,s:'',off:false,c,notes,sub:false,u:{ms,as}}})}
+// 본캐 서버: 직접 적은 것 > 이미 등록된 사람 > 첫 줄 본캐 > '나' > 뒤에 적힌 서버
+function settle(P){const mine=typeof S!=='undefined'?S.p.find(x=>x.id===me)?.s:'',first=P.find(p=>p.u),base=first&&(first.u.ms||first.u.as)||mine||'';
+ for(const p of P){if(!p.u)continue;const{ms,as}=p.u,old=typeof S!=='undefined'?S.p.find(x=>x.n===p.n)?.s:'';p.s=(ms||old||base||as).slice(0,12);
+  if(as&&as!==p.s&&p.c[1])p.c[1].s=as;const unknown=[p.s,as].filter(v=>v&&!SV.includes(v));for(const v of new Set(unknown))p.notes.push(`'${v}'은 서버 목록에 없어요`);delete p.u}
+ // 같은 본캐가 여러 줄이면 한 사람으로 묶음
+ const out=[];for(const p of P){const q=out.find(q=>q.n===p.n&&q.s===p.s);if(!q){out.push(p);continue}q.off||=p.off;q.notes.push(...p.notes);
+  for(const c of p.c){const o=q.c.find((o,k)=>c.n?o.n===c.n:!k);if(o){o.j||=c.j;o.i||=c.i;o.w||=c.w}else q.c.push(c)}}
+ return out}
 function parse(t){const P=[],bad=[];let prev=null;
- for(const l of t.split('\n').map(l=>l.trim()).filter(Boolean)){const b=bare(l);if(b){P.push(...b);prev=b.at(-1);continue}
+ for(const l of t.split('\n').map(l=>l.trim()).filter(Boolean)){const u=units(l);if(u){P.push(...u);prev=null;continue}
+  const b=bare(l);if(b){P.push(...b);prev=b.at(-1);continue}
   const r=line(l,prev);
   if(r.why){bad.push(r);prev=null}else if(r.sub){prev.c.push(...r.c);prev.notes.push(...r.notes)}else{P.push(r);prev=r}}
- return{P,bad}}
+ return{P:settle(P),bad}}
 const EX=`하늘빛[시엘] 수호성 6580 658000 / 치유성 6370 637000 / 궁성 6210 621000
 달그림자[시엘] 치유성 6540 654000 / 살성 6310 631000 / 호법성 6180 618000
 밤칼[이스라펠] 살성 6670 667000 / 검성 6400 640000 / 마도성 6240 624000
@@ -347,7 +369,7 @@ const EX=`하늘빛[시엘] 수호성 6580 658000 / 치유성 6370 637000 / 궁�
 function merge(q){const p=S.p.find(p=>p.n===q.n&&(!q.s||!p.s||p.s===q.s));if(!p){S.p.push(q);return 0}
  const used=new Set;q.c.forEach((c,k)=>{const m=p.c[0],free=o=>!used.has(o)&&!(c.n&&o===m);
   const o=(!k&&!c.n&&m&&(!c.j||!m.j||c.j===m.j)?m:null)||p.c.find(o=>c.n&&o.n===c.n&&free(o))||(c.j&&p.c.find(o=>o.j===c.j&&free(o)&&!(c.n&&o.n&&c.n!==o.n)))||p.c.find(o=>!o.j&&!o.n&&free(o)&&o!==m);
-  if(o){Object.assign(o,{n:c.n||o.n,j:c.j||o.j,i:c.i||o.i,w:c.w||o.w,x:c.x});used.add(o)}else{p.c.push(c);used.add(c)}});
+  if(o){Object.assign(o,{n:c.n||o.n,j:c.j||o.j,i:c.i||o.i,w:c.w||o.w,x:c.x});if(c.s)o.s=c.s;used.add(o)}else{p.c.push(c);used.add(c)}});
  p.s=q.s||p.s;p.off=q.off;return 1}
 function add(t){const r=parse(t);r.P=r.P.map(({n,s,off,c})=>newP({n,s,off,c}));r.up=0;if(r.P.length)act(()=>{for(const q of r.P)r.up+=merge(q);S.alt=Math.min(6,Math.max(S.alt,...S.p.map(p=>p.c.filter((c,i)=>!i||c.j||c.n).length-1)))});return r}
 const ex=()=>{add(EX);gen();toast('예시 명단을 넣었습니다. 되돌리기로 지울 수 있습니다.')},addP=()=>{act(()=>S.p.push(newP()));view('ros');const e=$('n'+S.p.at(-1).id);e?.scrollIntoView({block:'center'});e?.focus({preventScroll:true})};
@@ -365,7 +387,7 @@ $('rq').onchange=e=>{const d=e.target.dataset;act(()=>{if(d.r)S.rq[d.r].r=e.targ
 $('S').addEventListener('click',e=>{const d=e.target.dataset;if(d.rx)act(()=>S.rq.splice(d.rx,1));const i=+(d.up??d.dn),j=d.up?i-1:i+1;if(d.up||d.dn)act(()=>{[S.pr[i],S.pr[j]]=[S.pr[j],S.pr[i]]})});
 // 캐릭터 조회 중계 주소. 비어 있으면 버튼을 숨김
 const API='https://qarjgrzpyanaajxjprlu.supabase.co/functions/v1/aion2-char';
-async function pull(){const list=S.p.flatMap(p=>p.c.slice(0,1+S.alt).map((c,i)=>({id:p.id,i,name:((i?c.n:p.n)||'').trim(),server:p.s.trim()}))).filter(q=>q.name);
+async function pull(){const list=S.p.flatMap(p=>p.c.slice(0,1+S.alt).map((c,i)=>({id:p.id,i,name:((i?c.n:p.n)||'').trim(),server:((i&&c.s)||p.s).trim()}))).filter(q=>q.name);
  if(!list.some(q=>q.server))return toast('닉네임과 서버를 먼저 적어 주세요.');const b=$('pf'),got=[],miss=[];b.disabled=true;
  for(const[k,q]of list.entries()){b.textContent=`불러오는 중 ${k+1}/${list.length}`;
   try{if(!q.server)throw 0;const r=await fetch(API+'?'+new URLSearchParams({name:q.name,server:q.server}),{signal:AbortSignal.timeout(20000)});if(!r.ok)throw 0;got.push({...q,d:await r.json()})}catch{miss.push(q.name)}}
@@ -393,7 +415,7 @@ $('pg').onclick=()=>{dlg('이미지 넣기','채팅 부분만 잘라 캡처한 �
 $('ib1').onclick=()=>$('if').click();$('if').onchange=e=>{ocr(e.target.files).then(()=>e.target.value='')};
 $('di').addEventListener('paste',e=>{const f=e.clipboardData?.files;if(f?.length&&!$('do').hidden){e.preventDefault();ocr(f)}});
 // 등록 전에 어떻게 읽었는지 보여 주고, 맞다고 하면 넣음
-const show=c=>[c.n,c.j||'직업 미정',c.w?cf(c.w):'',c.i?`템렙 ${nf(c.i)}`:'',c.x?'(제외)':''].filter(Boolean).join(' ');
+const show=c=>[c.n&&c.s?`${c.n}[${c.s}]`:c.n,c.j||'직업 미정',c.w?cf(c.w):'',c.i?`템렙 ${nf(c.i)}`:'',c.x?'(제외)':''].filter(Boolean).join(' ');
 function review(r){const on=!!r;$('pv').hidden=!on;$('back').hidden=!on;$('tx').hidden=on;$('do').textContent=on?'맞아요, 추가':'확인하기';if(!on)return;
  $('pv').innerHTML=r.P.map(p=>`<li><b>${esc(p.n)}</b> <span class="dim">${esc(p.s||'서버 없음')}${p.off?', 이번 주 쉬기':''}${S.p.some(q=>q.n===p.n&&(!p.s||!q.s||q.s===p.s))?', 기존 참가자 갱신':''}</span>${p.c.map((c,i)=>`<div>${i?'부캐'+i:'본캐'} ${esc(show(c))}</div>`).join('')}${p.notes.length?`<small class="wn">추정: ${esc(p.notes.join(', '))}</small>`:''}</li>`).join('')+r.bad.map(b=>`<li class="wn">못 읽음 (${b.why}): ${esc(b.line)}</li>`).join('')}
 $('back').onclick=()=>{review(null);$('de').textContent='';$('tx').focus()};
